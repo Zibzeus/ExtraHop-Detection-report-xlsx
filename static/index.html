@@ -1,0 +1,1957 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ExtraHop Reveal(x) 360 — Detection Report</title>
+<style>
+  :root {
+    --eh-header-bg: #00b0f0;
+    --eh-header-bg-hover: #009bd4;
+    --eh-header-text: #000000;
+    --border-strong: #1f2937;
+    --border-light: #d1d5db;
+    --bg-page: #f3f6f9;
+    --bg-card: #ffffff;
+    --text-main: #111827;
+    --text-muted: #4b5563;
+    --filter-active: #15803d;
+    --filter-active-bg: #dcfce7;
+    --primary: #0284c7;
+    --primary-hover: #0369a1;
+    --success: #15803d;
+    --success-hover: #166534;
+    --danger: #b91c1c;
+    --danger-bg: #fee2e2;
+    --warn: #b45309;
+    --warn-bg: #fef3c7;
+    --ok: #166534;
+    --ok-bg: #dcfce7;
+    --info: #1d4ed8;
+    --info-bg: #dbeafe;
+    --purple: #6d28d9;
+    --purple-bg: #ede9fe;
+    --slate: #334155;
+    --slate-bg: #e2e8f0;
+    --shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    --shadow-lg: 0 12px 28px rgba(15, 23, 42, 0.18);
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
+    font-size: 13px;
+    color: var(--text-main);
+    background: var(--bg-page);
+    min-height: 100vh;
+  }
+
+  .app-shell {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    padding: 12px 16px 20px;
+    gap: 10px;
+  }
+
+  /* Header Bar */
+  .topbar {
+    background: var(--bg-card);
+    border: 1px solid var(--border-light);
+    border-radius: 8px;
+    padding: 12px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    box-shadow: var(--shadow);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .brand h1 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: #0f172a;
+  }
+
+  .endpoint-label {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-family: Consolas, "Courier New", monospace;
+    background: #f1f5f9;
+    padding: 2px 8px;
+    border-radius: 4px;
+  }
+
+  .mode-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .mode-badge.live {
+    background: var(--ok-bg);
+    color: var(--ok);
+    border: 1px solid #86efac;
+  }
+
+  .mode-badge.demo {
+    background: var(--warn-bg);
+    color: var(--warn);
+    border: 1px solid #fcd34d;
+  }
+
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--border-light);
+    background: #ffffff;
+    color: var(--text-main);
+    cursor: pointer;
+    transition: background 0.12s, border-color 0.12s, opacity 0.12s;
+    white-space: nowrap;
+  }
+
+  .btn:hover:not(:disabled) {
+    background: #f1f5f9;
+    border-color: #94a3b8;
+  }
+
+  .btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .btn-primary {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #ffffff;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: var(--primary-hover);
+    border-color: var(--primary-hover);
+  }
+
+  .btn-success {
+    background: var(--success);
+    border-color: var(--success);
+    color: #ffffff;
+  }
+
+  .btn-success:hover:not(:disabled) {
+    background: var(--success-hover);
+    border-color: var(--success-hover);
+  }
+
+  .btn-sm {
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+
+  /* Warning Banner */
+  .banner {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 14px;
+    border-radius: 6px;
+    font-size: 12px;
+    border: 1px solid #fcd34d;
+    background: #fffbeb;
+    color: #92400e;
+  }
+
+  .banner.visible {
+    display: flex;
+  }
+
+  .banner.error {
+    border-color: #fca5a5;
+    background: #fef2f2;
+    color: #991b1b;
+  }
+
+  /* Controls & Filters Bar */
+  .controls-bar {
+    background: var(--bg-card);
+    border: 1px solid var(--border-light);
+    border-radius: 8px;
+    padding: 10px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px;
+    box-shadow: var(--shadow);
+  }
+
+  .field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .field-group label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  .field-group select,
+  .field-group input[type="text"],
+  .field-group input[type="search"],
+  .field-group input[type="datetime-local"] {
+    font-family: inherit;
+    font-size: 12px;
+    padding: 5px 8px;
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    background: #ffffff;
+    color: var(--text-main);
+    height: 30px;
+  }
+
+  .field-group input[type="search"] {
+    min-width: 220px;
+  }
+
+  .custom-range {
+    display: none;
+    align-items: flex-end;
+    gap: 8px;
+  }
+
+  .custom-range.visible {
+    display: flex;
+  }
+
+  .controls-spacer {
+    flex: 1;
+  }
+
+  /* KPI Summary Bar */
+  .kpi-bar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 8px;
+  }
+
+  .kpi-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-light);
+    border-radius: 7px;
+    padding: 8px 12px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .kpi-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+
+  .kpi-value {
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: #0f172a;
+  }
+
+  .kpi-card.high .kpi-value { color: var(--danger); }
+  .kpi-card.medium .kpi-value { color: var(--warn); }
+  .kpi-card.low .kpi-value { color: var(--ok); }
+  .kpi-card.open .kpi-value { color: var(--info); }
+  .kpi-card.done .kpi-value { color: var(--ok); }
+
+  .meta-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11.5px;
+    color: var(--text-muted);
+    padding: 0 2px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* Table Card */
+  .table-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .table-scroll {
+    overflow: auto;
+    max-height: calc(100vh - 285px);
+    min-height: 260px;
+  }
+
+  table.report-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: fixed;
+    min-width: 1920px;
+  }
+
+  table.report-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: var(--eh-header-bg);
+    color: var(--eh-header-text);
+    font-weight: 700;
+    font-size: 12px;
+    text-align: center;
+    padding: 8px 6px;
+    border-right: 1px solid var(--border-strong);
+    border-bottom: 2px solid var(--border-strong);
+    vertical-align: middle;
+    user-select: none;
+  }
+
+  table.report-table thead th:last-child {
+    border-right: none;
+  }
+
+  .th-inner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    width: 100%;
+  }
+
+  .th-label {
+    flex: 1;
+    text-align: center;
+    line-height: 1.25;
+  }
+
+  .filter-btn {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border-radius: 3px;
+    border: 1px solid rgba(0, 0, 0, 0.35);
+    background: rgba(255, 255, 255, 0.92);
+    color: #111827;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    line-height: 1;
+  }
+
+  .filter-btn:hover {
+    background: #ffffff;
+    border-color: #000000;
+  }
+
+  .filter-btn.active {
+    background: var(--filter-active-bg);
+    border-color: var(--filter-active);
+    color: var(--filter-active);
+    box-shadow: 0 0 0 1px var(--filter-active);
+  }
+
+  table.report-table tbody td {
+    padding: 8px 8px;
+    border-right: 1px solid var(--border-strong);
+    border-bottom: 1px solid var(--border-strong);
+    vertical-align: middle;
+    font-size: 12px;
+    line-height: 1.4;
+    word-break: break-word;
+    background: #ffffff;
+  }
+
+  table.report-table tbody td:last-child {
+    border-right: none;
+  }
+
+  table.report-table tbody tr {
+    cursor: pointer;
+  }
+
+  table.report-table tbody tr:hover td {
+    background: #f0f9ff;
+  }
+
+  .col-center {
+    text-align: center;
+  }
+
+  .col-left {
+    text-align: left;
+  }
+
+  .pre-wrap {
+    white-space: pre-wrap;
+  }
+
+  /* Badges */
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+
+  .sev-high { background: var(--danger-bg); color: var(--danger); border: 1px solid #fca5a5; }
+  .sev-medium { background: var(--warn-bg); color: var(--warn); border: 1px solid #fcd34d; }
+  .sev-low { background: var(--ok-bg); color: var(--ok); border: 1px solid #86efac; }
+  .sev-info { background: var(--slate-bg); color: var(--slate); border: 1px solid #cbd5e1; }
+
+  .ack-done { background: var(--ok-bg); color: var(--ok); border: 1px solid #86efac; }
+  .ack-in-progress { background: var(--info-bg); color: var(--info); border: 1px solid #93c5fd; }
+  .ack-acknowledged { background: var(--purple-bg); color: var(--purple); border: 1px solid #c4b5fd; }
+  .ack-open { background: var(--slate-bg); color: var(--slate); border: 1px solid #cbd5e1; }
+
+  .scope-ext-in { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; }
+  .scope-in-ext { background: #ffedd5; color: #c2410c; border: 1px solid #fdba74; }
+  .scope-in-in { background: #dbeafe; color: #1d4ed8; border: 1px solid #93c5fd; }
+  .scope-ext-ext { background: #fce7f3; color: #be185d; border: 1px solid #f9a8d4; }
+  .scope-only { background: #ede9fe; color: #6d28d9; border: 1px solid #c4b5fd; }
+  .scope-default { background: var(--slate-bg); color: var(--slate); border: 1px solid #cbd5e1; }
+
+  .participant-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    align-items: stretch;
+  }
+
+  .participant-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 4px 6px;
+    border-radius: 4px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-left-width: 3px;
+    font-size: 11.5px;
+    line-height: 1.3;
+  }
+
+  .participant-item.role-offender {
+    border-left-color: #dc2626;
+    background: #fef2f2;
+  }
+
+  .participant-item.role-victim {
+    border-left-color: #0d9488;
+    background: #f0fdfa;
+  }
+
+  .participant-top {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+
+  .loc-pill {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+
+  .loc-internal {
+    background: #e0f2fe;
+    color: #0369a1;
+    border: 1px solid #7dd3fc;
+  }
+
+  .loc-external {
+    background: #ffedd5;
+    color: #c2410c;
+    border: 1px solid #fdba74;
+  }
+
+  .loc-unknown {
+    background: #e2e8f0;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+  }
+
+  .participant-ip {
+    font-family: Consolas, "Courier New", monospace;
+    font-weight: 600;
+    color: #0f172a;
+    word-break: break-all;
+  }
+
+  .participant-host {
+    color: #475569;
+    font-size: 11px;
+    word-break: break-word;
+  }
+
+  /* Collapsible ExtraHop Explanation Legend */
+  .legend-panel {
+    background: var(--bg-card);
+    border: 1px solid var(--border-light);
+    border-radius: 8px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+
+  .legend-panel summary {
+    cursor: pointer;
+    padding: 8px 14px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #0f172a;
+    background: #f8fafc;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    user-select: none;
+  }
+
+  .legend-panel summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .legend-panel summary::after {
+    content: "▾";
+    font-size: 12px;
+    color: #475569;
+  }
+
+  .legend-panel[open] summary {
+    border-bottom: 1px solid var(--border-light);
+  }
+
+  .legend-panel[open] summary::after {
+    content: "▴";
+  }
+
+  .legend-grid {
+    padding: 10px 14px 12px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 10px;
+    font-size: 11.5px;
+    line-height: 1.45;
+  }
+
+  .legend-item {
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 8px 10px;
+    background: #f8fafc;
+  }
+
+  .legend-item.offender { border-left: 4px solid #dc2626; }
+  .legend-item.victim { border-left: 4px solid #0d9488; }
+  .legend-item.internal { border-left: 4px solid #0284c7; }
+  .legend-item.external { border-left: 4px solid #ea580c; }
+  .legend-item.proxy { border-left: 4px solid #64748b; }
+
+  .legend-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 700;
+    margin-bottom: 4px;
+    color: #0f172a;
+  }
+
+  .edit-row-btn {
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #0f172a;
+    border-radius: 4px;
+    padding: 2px 6px;
+    font-size: 11px;
+    cursor: pointer;
+    margin-top: 4px;
+  }
+
+  .edit-row-btn:hover {
+    background: #e0f2fe;
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 36px 16px;
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+
+  /* Excel-style Column Filter Popover */
+  .filter-popover {
+    position: fixed;
+    z-index: 1000;
+    width: 260px;
+    max-width: calc(100vw - 16px);
+    background: #ffffff;
+    border: 1px solid #64748b;
+    border-radius: 7px;
+    box-shadow: var(--shadow-lg);
+    padding: 10px;
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .filter-popover.open {
+    display: flex;
+  }
+
+  .popover-title {
+    font-weight: 700;
+    font-size: 12px;
+    color: #0f172a;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .popover-search {
+    width: 100%;
+    padding: 5px 8px;
+    font-size: 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+  }
+
+  .popover-quick {
+    display: flex;
+    gap: 8px;
+    font-size: 11px;
+  }
+
+  .link-btn {
+    background: none;
+    border: none;
+    color: var(--primary);
+    cursor: pointer;
+    padding: 0;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .link-btn:hover {
+    text-decoration: underline;
+  }
+
+  .popover-list {
+    max-height: 220px;
+    overflow-y: auto;
+    border: 1px solid #e2e8f0;
+    border-radius: 4px;
+    padding: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .popover-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 3px 4px;
+    border-radius: 3px;
+    cursor: pointer;
+    font-size: 11.5px;
+    line-height: 1.3;
+  }
+
+  .popover-item:hover {
+    background: #f1f5f9;
+  }
+
+  .popover-item input[type="checkbox"] {
+    margin-top: 2px;
+    flex-shrink: 0;
+  }
+
+  .popover-item-label {
+    flex: 1;
+    word-break: break-word;
+    max-height: 3.9em;
+    overflow: hidden;
+  }
+
+  .popover-item-count {
+    color: #64748b;
+    font-size: 10.5px;
+    flex-shrink: 0;
+  }
+
+  .popover-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+
+  /* Native Edit Dialog */
+  dialog#editDialog {
+    border: 1px solid #94a3b8;
+    border-radius: 10px;
+    padding: 0;
+    width: min(560px, calc(100vw - 24px));
+    box-shadow: var(--shadow-lg);
+    color: var(--text-main);
+  }
+
+  dialog#editDialog::backdrop {
+    background: rgba(15, 23, 42, 0.48);
+  }
+
+  .dialog-header {
+    background: var(--eh-header-bg);
+    color: #000000;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border-strong);
+  }
+
+  .dialog-header h2 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .dialog-close {
+    background: rgba(255, 255, 255, 0.85);
+    border: 1px solid #1f2937;
+    border-radius: 4px;
+    width: 26px;
+    height: 26px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    line-height: 1;
+  }
+
+  .dialog-body {
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .det-summary {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 9px 12px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 12px;
+    font-size: 12px;
+  }
+
+  .det-summary .meta-key {
+    color: var(--text-muted);
+    font-size: 11px;
+    display: block;
+  }
+
+  .det-summary .meta-val {
+    font-weight: 600;
+    word-break: break-word;
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 12px;
+  }
+
+  .form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .form-field.full {
+    grid-column: 1 / -1;
+  }
+
+  .form-field label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #334155;
+  }
+
+  .form-field input,
+  .form-field select,
+  .form-field textarea {
+    font-family: inherit;
+    font-size: 12.5px;
+    padding: 6px 9px;
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    color: var(--text-main);
+    background: #ffffff;
+  }
+
+  .form-field input:disabled,
+  .form-field select:disabled {
+    background: #f1f5f9;
+    color: #64748b;
+  }
+
+  .form-field textarea {
+    min-height: 92px;
+    resize: vertical;
+    line-height: 1.4;
+  }
+
+  .form-hint {
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .dialog-footer {
+    padding: 10px 16px;
+    border-top: 1px solid #e2e8f0;
+    background: #f8fafc;
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  /* Toast */
+  .toast-wrap {
+    position: fixed;
+    bottom: 16px;
+    right: 16px;
+    z-index: 2000;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    pointer-events: none;
+  }
+
+  .toast {
+    padding: 9px 14px;
+    border-radius: 6px;
+    color: #ffffff;
+    background: #0f172a;
+    font-size: 12px;
+    font-weight: 600;
+    box-shadow: var(--shadow-lg);
+    pointer-events: auto;
+  }
+
+  .toast.success { background: #15803d; }
+  .toast.error { background: #b91c1c; }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- Header -->
+  <header class="topbar">
+    <div class="brand">
+      <h1>ExtraHop Reveal(x) 360 — Detection Report</h1>
+      <span id="modeBadge" class="mode-badge demo">MEMUAT...</span>
+      <span id="endpointLabel" class="endpoint-label" hidden></span>
+    </div>
+    <div class="topbar-right">
+      <button id="toggleModeBtn" class="btn" type="button" hidden>Switch Mode</button>
+      <button id="exportXlsxBtn" class="btn btn-success" type="button">Export Excel (.xlsx)</button>
+      <button id="exportCsvBtn" class="btn" type="button">Export CSV</button>
+    </div>
+  </header>
+
+  <!-- Banner -->
+  <div id="statusBanner" class="banner" role="status"></div>
+
+  <!-- Controls -->
+  <section class="controls-bar" aria-label="Filter dan Kontrol Data">
+    <div class="field-group">
+      <label for="timeRangeSelect">Rentang Waktu</label>
+      <select id="timeRangeSelect">
+        <option value="24" selected>Last 24 Hours</option>
+        <option value="168">Last 7 Days</option>
+        <option value="720">Last 30 Days</option>
+        <option value="custom">Custom</option>
+      </select>
+    </div>
+
+    <div id="customRangeGroup" class="custom-range">
+      <div class="field-group">
+        <label for="fromInput">Dari</label>
+        <input id="fromInput" type="datetime-local">
+      </div>
+      <div class="field-group">
+        <label for="untilInput">Sampai</label>
+        <input id="untilInput" type="datetime-local">
+      </div>
+    </div>
+
+    <div class="field-group">
+      <label for="riskFilterSelect">Filter Risk Score</label>
+      <select id="riskFilterSelect">
+        <option value="">All</option>
+        <option value="80">High (80+)</option>
+        <option value="31">Medium+ (31+)</option>
+      </select>
+    </div>
+
+    <div class="field-group">
+      <label for="scopeFilterSelect">Filter IP Scope</label>
+      <select id="scopeFilterSelect">
+        <option value="">All</option>
+        <option value="Internal → External">Internal → External</option>
+        <option value="External → Internal">External → Internal</option>
+        <option value="Internal → Internal">Internal → Internal</option>
+        <option value="External → External">External → External</option>
+        <option value="Internal Only">Internal Only</option>
+        <option value="External Only">External Only</option>
+      </select>
+    </div>
+
+    <div class="field-group">
+      <label for="limitSelect">Maks. Data</label>
+      <select id="limitSelect">
+        <option value="100">100</option>
+        <option value="200" selected>200</option>
+        <option value="500">500</option>
+        <option value="1000">1000</option>
+      </select>
+    </div>
+
+    <div class="field-group">
+      <label for="globalSearch">Pencarian Global</label>
+      <input id="globalSearch" type="search" placeholder="Cari IP, hostname, detection, notes...">
+    </div>
+
+    <div class="controls-spacer"></div>
+
+    <button id="refreshBtn" class="btn btn-primary" type="button">Refresh</button>
+    <button id="resetFiltersBtn" class="btn" type="button">Reset Filters</button>
+  </section>
+
+  <!-- KPI Summary -->
+  <section class="kpi-bar" aria-label="Ringkasan Detection">
+    <div class="kpi-card">
+      <span class="kpi-label">Total (Tampil / Semua)</span>
+      <span id="kpiTotal" class="kpi-value">0 / 0</span>
+    </div>
+    <div class="kpi-card high">
+      <span class="kpi-label">High</span>
+      <span id="kpiHigh" class="kpi-value">0</span>
+    </div>
+    <div class="kpi-card medium">
+      <span class="kpi-label">Medium</span>
+      <span id="kpiMedium" class="kpi-value">0</span>
+    </div>
+    <div class="kpi-card low">
+      <span class="kpi-label">Low</span>
+      <span id="kpiLow" class="kpi-value">0</span>
+    </div>
+    <div class="kpi-card open">
+      <span class="kpi-label">Open</span>
+      <span id="kpiOpen" class="kpi-value">0</span>
+    </div>
+    <div class="kpi-card done">
+      <span class="kpi-label">Done</span>
+      <span id="kpiDone" class="kpi-value">0</span>
+    </div>
+  </section>
+
+  <details class="legend-panel">
+    <summary>Penjelasan Offender vs Victim &amp; Internal vs External (Sesuai Dokumentasi ExtraHop Reveal(x))</summary>
+    <div class="legend-grid">
+      <div class="legend-item offender">
+        <div class="legend-title">
+          <span class="badge sev-high">Offender</span>
+          <span>Pemicu Aktivitas</span>
+        </div>
+        Umumnya participant yang <strong>memulai aktivitas atau vektor serangan</strong> yang memicu detection (mis. brute force, port scan, exploit, data exfiltration). Catatan ExtraHop: pada kasus tertentu seperti C&amp;C, perangkat internal yang terkompromi tetap diklasifikasikan berdasarkan logika ancaman.
+      </div>
+      <div class="legend-item victim">
+        <div class="legend-title">
+          <span class="badge" style="background:#ccfbf1;color:#0f766e;border:1px solid #5eead4;">Victim</span>
+          <span>Target / Terdampak</span>
+        </div>
+        Participant yang menjadi <strong>target</strong> aktivitas atau terdampak risiko keamanan/performa (mis. server tujuan serangan atau endpoint penerima malware). Catatan ExtraHop: beberapa detection hanya memiliki Offender tanpa Victim.
+      </div>
+      <div class="legend-item internal">
+        <div class="legend-title">
+          <span class="loc-pill loc-internal">Internal</span>
+          <code>external: false</code>
+        </div>
+        Endpoint di dalam <strong>jaringan lokal/enterprise</strong> yang dipantau langsung oleh sensor ExtraHop. Umumnya terhubung ke halaman <em>Device Overview</em> dan dipetakan melalui <strong>Network Localities</strong> internal.
+      </div>
+      <div class="legend-item external">
+        <div class="legend-title">
+          <span class="loc-pill loc-external">External</span>
+          <code>external: true</code>
+        </div>
+        Endpoint di <strong>luar jaringan enterprise</strong> (IP publik internet, layanan cloud eksternal, atau penyerang eksternal), umumnya dilacak via alamat IP publik dan referensi Whois/geolocation.
+      </div>
+      <div class="legend-item proxy">
+        <div class="legend-title">
+          <span>Gateway / Load Balancer</span>
+        </div>
+        Jika traffic melewati perangkat perantara (proxy, gateway, atau load balancer), ExtraHop dapat menampilkan perangkat perantara tersebut, namun <strong>origin endpoint</strong> tetap ditetapkan sebagai participant utama.
+      </div>
+    </div>
+  </details>
+
+  <div class="meta-line">
+    <span id="fetchedInfo">Siap memuat data...</span>
+    <span>Klik baris mana pun untuk mengedit Ack Status, Status AV, Response Action, atau Notes.</span>
+  </div>
+
+  <!-- Table -->
+  <main class="table-card">
+    <div class="table-scroll">
+      <table class="report-table" id="reportTable">
+        <colgroup>
+          <col style="width: 190px;">
+          <col style="width: 85px;">
+          <col style="width: 155px;">
+          <col style="width: 210px;">
+          <col style="width: 210px;">
+          <col style="width: 115px;">
+          <col style="width: 115px;">
+          <col style="width: 105px;">
+          <col style="width: 340px;">
+          <col style="width: 105px;">
+          <col style="width: 125px;">
+          <col style="width: 105px;">
+          <col style="width: 95px;">
+          <col style="width: 220px;">
+        </colgroup>
+        <thead id="tableHead"></thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </main>
+</div>
+
+<!-- Excel-style Column Filter Popover -->
+<div id="filterPopover" class="filter-popover" role="dialog" aria-label="Filter Kolom">
+  <div class="popover-title">
+    <span id="popoverTitle">Filter</span>
+  </div>
+  <input id="popoverSearch" class="popover-search" type="search" placeholder="Cari nilai...">
+  <div class="popover-quick">
+    <button id="popoverSelectAll" class="link-btn" type="button">Select All</button>
+    <button id="popoverClearAll" class="link-btn" type="button">Clear</button>
+  </div>
+  <div id="popoverList" class="popover-list"></div>
+  <div class="popover-actions">
+    <button id="popoverCancel" class="btn btn-sm" type="button">Cancel</button>
+    <button id="popoverApply" class="btn btn-sm btn-primary" type="button">Apply</button>
+  </div>
+</div>
+
+<!-- Native Edit Modal -->
+<dialog id="editDialog">
+  <form id="editForm" method="dialog">
+    <div class="dialog-header">
+      <h2 id="editDialogTitle">Edit Detection</h2>
+      <button id="editDialogClose" class="dialog-close" type="button" aria-label="Tutup">&times;</button>
+    </div>
+    <div class="dialog-body">
+      <div class="det-summary" id="editSummary"></div>
+
+      <div class="form-grid">
+        <div class="form-field">
+          <label for="editAckStatus">Ack Status</label>
+          <select id="editAckStatus">
+            <option value="Open">Open</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Acknowledged">Acknowledged</option>
+            <option value="Done">Done</option>
+          </select>
+        </div>
+
+        <div class="form-field">
+          <label for="editResolution">Resolution (Khusus Done)</label>
+          <select id="editResolution">
+            <option value="">(Kosong)</option>
+            <option value="action_taken">Action Taken</option>
+            <option value="no_action_taken">No Action Taken</option>
+            <option value="malicious_true_positive">Malicious True Positive</option>
+            <option value="benign_true_positive">Benign True Positive</option>
+            <option value="false_positive">False Positive</option>
+          </select>
+        </div>
+
+        <div class="form-field">
+          <label for="editChecker">Checker / Assignee</label>
+          <input id="editChecker" type="text" placeholder="mis. Extrahop atau SOC-L1">
+        </div>
+
+        <div class="form-field">
+          <label for="editStatusAv">Status AV</label>
+          <input id="editStatusAv" type="text" list="statusAvList" placeholder="mis. BYOD, Installed">
+          <datalist id="statusAvList">
+            <option value="BYOD"></option>
+            <option value="Installed"></option>
+            <option value="Not Installed"></option>
+            <option value="Managed"></option>
+            <option value="Unmanaged"></option>
+          </datalist>
+        </div>
+
+        <div class="form-field full">
+          <label for="editResponseAction">Response Action</label>
+          <input id="editResponseAction" type="text" list="responseActionList" placeholder="mis. Manual, Firewall Blocked">
+          <datalist id="responseActionList">
+            <option value="Manual"></option>
+            <option value="Auto-Blocked"></option>
+            <option value="Firewall Blocked"></option>
+            <option value="Isolated"></option>
+            <option value="Monitoring"></option>
+          </datalist>
+        </div>
+
+        <div class="form-field full">
+          <label for="editNotes">Notes</label>
+          <textarea id="editNotes" placeholder="Tambahkan catatan investigasi..."></textarea>
+          <span class="form-hint">
+            Status AV &amp; Response Action disimpan ke ExtraHop Detection Notes dalam format header
+            <code>[Status AV: ...]</code> dan <code>[Response Action: ...]</code>.
+          </span>
+        </div>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button id="editCancelBtn" class="btn" type="button">Cancel</button>
+      <button id="editSaveBtn" class="btn btn-primary" type="submit">Simpan ke ExtraHop</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toastWrap" class="toast-wrap" aria-live="polite"></div>
+
+<script>
+(() => {
+  "use strict";
+
+  const COLUMNS = [
+    { key: "description_category", label: "Description/Category", align: "left" },
+    { key: "severity", label: "Severity", align: "center", badge: "severity" },
+    { key: "ip_scope", label: "IP Scope", align: "center", badge: "scope" },
+    { key: "offender_display", label: "Offender", align: "left", participants: "offenders", role: "offender" },
+    { key: "victim_display", label: "Victim", align: "left", participants: "victims", role: "victim" },
+    { key: "ip_hostname", label: "IP/Hostname", align: "left" },
+    { key: "subnet", label: "Subnet", align: "center" },
+    { key: "device_type", label: "Device Type", align: "center" },
+    { key: "check_status", label: "Check Status", align: "left", preWrap: true },
+    { key: "status_av", label: "Status AV", align: "center" },
+    { key: "response_action", label: "Response Action", align: "center" },
+    { key: "ack_status", label: "Ack Status", align: "center", badge: "ack" },
+    { key: "checker", label: "Checker", align: "center" },
+    { key: "notes", label: "Notes", align: "left", preWrap: true },
+  ];
+
+  const state = {
+    configured: false,
+    endpoint: "",
+    mode: "demo",       // "live" | "demo"
+    forceDemo: false,
+    rows: [],
+    filteredRows: [],
+    columnFilters: {},  // { colKey: Set<string> }
+    activePopoverCol: null,
+    editingRow: null,
+    loading: false,
+  };
+
+  // Element references
+  const modeBadge = document.getElementById("modeBadge");
+  const endpointLabel = document.getElementById("endpointLabel");
+  const toggleModeBtn = document.getElementById("toggleModeBtn");
+  const exportXlsxBtn = document.getElementById("exportXlsxBtn");
+  const exportCsvBtn = document.getElementById("exportCsvBtn");
+  const statusBanner = document.getElementById("statusBanner");
+
+  const timeRangeSelect = document.getElementById("timeRangeSelect");
+  const customRangeGroup = document.getElementById("customRangeGroup");
+  const fromInput = document.getElementById("fromInput");
+  const untilInput = document.getElementById("untilInput");
+  const riskFilterSelect = document.getElementById("riskFilterSelect");
+  const scopeFilterSelect = document.getElementById("scopeFilterSelect");
+  const limitSelect = document.getElementById("limitSelect");
+  const globalSearch = document.getElementById("globalSearch");
+  const refreshBtn = document.getElementById("refreshBtn");
+  const resetFiltersBtn = document.getElementById("resetFiltersBtn");
+
+  const kpiTotal = document.getElementById("kpiTotal");
+  const kpiHigh = document.getElementById("kpiHigh");
+  const kpiMedium = document.getElementById("kpiMedium");
+  const kpiLow = document.getElementById("kpiLow");
+  const kpiOpen = document.getElementById("kpiOpen");
+  const kpiDone = document.getElementById("kpiDone");
+  const fetchedInfo = document.getElementById("fetchedInfo");
+
+  const tableHead = document.getElementById("tableHead");
+  const tableBody = document.getElementById("tableBody");
+
+  const filterPopover = document.getElementById("filterPopover");
+  const popoverTitle = document.getElementById("popoverTitle");
+  const popoverSearch = document.getElementById("popoverSearch");
+  const popoverSelectAll = document.getElementById("popoverSelectAll");
+  const popoverClearAll = document.getElementById("popoverClearAll");
+  const popoverList = document.getElementById("popoverList");
+  const popoverCancel = document.getElementById("popoverCancel");
+  const popoverApply = document.getElementById("popoverApply");
+
+  const editDialog = document.getElementById("editDialog");
+  const editForm = document.getElementById("editForm");
+  const editDialogTitle = document.getElementById("editDialogTitle");
+  const editDialogClose = document.getElementById("editDialogClose");
+  const editCancelBtn = document.getElementById("editCancelBtn");
+  const editSaveBtn = document.getElementById("editSaveBtn");
+  const editSummary = document.getElementById("editSummary");
+  const editAckStatus = document.getElementById("editAckStatus");
+  const editResolution = document.getElementById("editResolution");
+  const editChecker = document.getElementById("editChecker");
+  const editStatusAv = document.getElementById("editStatusAv");
+  const editResponseAction = document.getElementById("editResponseAction");
+  const editNotes = document.getElementById("editNotes");
+  const toastWrap = document.getElementById("toastWrap");
+
+  function showToast(message, type = "info") {
+    const el = document.createElement("div");
+    el.className = `toast ${type}`;
+    el.textContent = message;
+    toastWrap.appendChild(el);
+    window.setTimeout(() => {
+      el.remove();
+    }, 3400);
+  }
+
+  function showBanner(message, isError = false) {
+    if (!message) {
+      statusBanner.textContent = "";
+      statusBanner.classList.remove("visible", "error");
+      return;
+    }
+    statusBanner.textContent = message;
+    statusBanner.classList.add("visible");
+    statusBanner.classList.toggle("error", Boolean(isError));
+  }
+
+  function colValue(row, key) {
+    const raw = row[key];
+    if (raw === null || raw === undefined || raw === "") {
+      return "(Kosong)";
+    }
+    return String(raw);
+  }
+
+  function severityClass(val) {
+    const low = String(val || "").toLowerCase();
+    if (low === "high") return "sev-high";
+    if (low === "medium") return "sev-medium";
+    if (low === "low") return "sev-low";
+    return "sev-info";
+  }
+
+  function ackClass(val) {
+    const low = String(val || "").toLowerCase();
+    if (low === "done" || low === "closed") return "ack-done";
+    if (low === "in progress") return "ack-in-progress";
+    if (low === "acknowledged") return "ack-acknowledged";
+    return "ack-open";
+  }
+
+  function scopeClass(val) {
+    const txt = String(val || "");
+    if (txt === "External → Internal") return "scope-ext-in";
+    if (txt === "Internal → External") return "scope-in-ext";
+    if (txt === "Internal → Internal") return "scope-in-in";
+    if (txt === "External → External") return "scope-ext-ext";
+    if (txt.endsWith("Only")) return "scope-only";
+    return "scope-default";
+  }
+
+  function locPillClass(loc) {
+    const low = String(loc || "").toLowerCase();
+    if (low === "internal") return "loc-internal";
+    if (low === "external") return "loc-external";
+    return "loc-unknown";
+  }
+
+  function renderParticipantCell(td, items, fallbackText, role) {
+    if (Array.isArray(items) && items.length > 0) {
+      const list = document.createElement("div");
+      list.className = "participant-list";
+      for (const p of items) {
+        const card = document.createElement("div");
+        card.className = `participant-item role-${role}`;
+
+        const top = document.createElement("div");
+        top.className = "participant-top";
+
+        const pill = document.createElement("span");
+        const loc = p.locality || "Unknown";
+        pill.className = `loc-pill ${locPillClass(loc)}`;
+        pill.textContent = loc;
+
+        const ipSpan = document.createElement("span");
+        ipSpan.className = "participant-ip";
+        ipSpan.textContent = p.ip || p.hostname || "-";
+
+        top.appendChild(pill);
+        top.appendChild(ipSpan);
+        card.appendChild(top);
+
+        if (p.hostname && p.ip && p.hostname !== p.ip) {
+          const hostSpan = document.createElement("span");
+          hostSpan.className = "participant-host";
+          hostSpan.textContent = p.hostname;
+          card.appendChild(hostSpan);
+        }
+        list.appendChild(card);
+      }
+      td.appendChild(list);
+      return;
+    }
+    td.classList.add("pre-wrap");
+    td.textContent = fallbackText || "-";
+  }
+
+  function buildTableHeader() {
+    tableHead.textContent = "";
+    const tr = document.createElement("tr");
+    for (const col of COLUMNS) {
+      const th = document.createElement("th");
+      const inner = document.createElement("div");
+      inner.className = "th-inner";
+
+      const labelSpan = document.createElement("span");
+      labelSpan.className = "th-label";
+      labelSpan.textContent = col.label;
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "filter-btn";
+      btn.dataset.colKey = col.key;
+      btn.title = `Filter ${col.label}`;
+      btn.setAttribute("aria-label", `Filter ${col.label}`);
+      const active = Boolean(state.columnFilters[col.key]);
+      btn.classList.toggle("active", active);
+      btn.textContent = active ? "⧩" : "▾";
+      btn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        openFilterPopover(col, btn);
+      });
+
+      inner.appendChild(labelSpan);
+      inner.appendChild(btn);
+      th.appendChild(inner);
+      tr.appendChild(th);
+    }
+    tableHead.appendChild(tr);
+  }
+
+  function updateHeaderFilterIndicators() {
+    const buttons = tableHead.querySelectorAll(".filter-btn");
+    buttons.forEach((btn) => {
+      const key = btn.dataset.colKey;
+      const active = Boolean(state.columnFilters[key]);
+      btn.classList.toggle("active", active);
+      btn.textContent = active ? "⧩" : "▾";
+    });
+  }
+
+  function applyFilters() {
+    const searchQ = globalSearch.value.trim().toLowerCase();
+    const scopeFilter = scopeFilterSelect.value;
+    state.filteredRows = state.rows.filter((row) => {
+      if (scopeFilter && String(row.ip_scope || "") !== scopeFilter) {
+        return false;
+      }
+      if (searchQ) {
+        const hay = COLUMNS.map((c) => String(row[c.key] || "")).join(" ").toLowerCase();
+        if (!hay.includes(searchQ)) return false;
+      }
+      for (const [colKey, allowedSet] of Object.entries(state.columnFilters)) {
+        if (!allowedSet) continue;
+        const val = colValue(row, colKey);
+        if (!allowedSet.has(val)) return false;
+      }
+      return true;
+    });
+    renderTableBody();
+    renderKpis();
+    updateHeaderFilterIndicators();
+  }
+
+  function renderKpis() {
+    const rows = state.filteredRows;
+    let high = 0, med = 0, low = 0, open = 0, done = 0;
+    for (const r of rows) {
+      const sev = String(r.severity || "").toLowerCase();
+      if (sev === "high") high++;
+      else if (sev === "medium") med++;
+      else if (sev === "low") low++;
+
+      const ack = String(r.ack_status || "").toLowerCase();
+      if (ack === "done" || ack === "closed") done++;
+      else if (ack === "open" || ack === "new" || ack === "") open++;
+    }
+    kpiTotal.textContent = `${rows.length} / ${state.rows.length}`;
+    kpiHigh.textContent = String(high);
+    kpiMedium.textContent = String(med);
+    kpiLow.textContent = String(low);
+    kpiOpen.textContent = String(open);
+    kpiDone.textContent = String(done);
+  }
+
+  function renderTableBody() {
+    tableBody.textContent = "";
+    if (!state.filteredRows.length) {
+      const tr = document.createElement("tr");
+      const td = document.createElement("td");
+      td.colSpan = COLUMNS.length;
+      td.className = "empty-state";
+      td.textContent = state.loading
+        ? "Memuat data dari ExtraHop..."
+        : "Tidak ada detection yang cocok dengan filter saat ini.";
+      tr.appendChild(td);
+      tableBody.appendChild(tr);
+      return;
+    }
+
+    const frag = document.createDocumentFragment();
+    for (const row of state.filteredRows) {
+      const tr = document.createElement("tr");
+      tr.addEventListener("click", () => openEditModal(row));
+
+      for (const col of COLUMNS) {
+        const td = document.createElement("td");
+        td.className = col.align === "center" ? "col-center" : "col-left";
+        const val = row[col.key] === null || row[col.key] === undefined || row[col.key] === ""
+          ? "-"
+          : String(row[col.key]);
+
+        if (col.badge === "severity") {
+          const span = document.createElement("span");
+          span.className = `badge ${severityClass(val)}`;
+          span.textContent = val;
+          td.appendChild(span);
+        } else if (col.badge === "scope") {
+          const span = document.createElement("span");
+          span.className = `badge ${scopeClass(val)}`;
+          span.textContent = val;
+          td.appendChild(span);
+        } else if (col.badge === "ack") {
+          const span = document.createElement("span");
+          span.className = `badge ${ackClass(val)}`;
+          span.textContent = val;
+          td.appendChild(span);
+        } else if (col.participants) {
+          renderParticipantCell(td, row[col.participants], val, col.role);
+        } else {
+          if (col.preWrap) td.classList.add("pre-wrap");
+          td.textContent = val;
+          if (col.key === "description_category") {
+            const br = document.createElement("br");
+            const editBtn = document.createElement("button");
+            editBtn.type = "button";
+            editBtn.className = "edit-row-btn";
+            editBtn.textContent = "Edit";
+            editBtn.addEventListener("click", (ev) => {
+              ev.stopPropagation();
+              openEditModal(row);
+            });
+            td.appendChild(br);
+            td.appendChild(editBtn);
+          }
+        }
+        tr.appendChild(td);
+      }
+      frag.appendChild(tr);
+    }
+    tableBody.appendChild(frag);
+  }
+
+  // Excel-style Filter Popover
+  function closeFilterPopover() {
+    filterPopover.classList.remove("open");
+    state.activePopoverCol = null;
+  }
+
+  function openFilterPopover(col, anchorBtn) {
+    if (state.activePopoverCol && state.activePopoverCol.key === col.key && filterPopover.classList.contains("open")) {
+      closeFilterPopover();
+      return;
+    }
+
+    state.activePopoverCol = col;
+    popoverTitle.textContent = `Filter: ${col.label}`;
+    popoverSearch.value = "";
+
+    const counts = new Map();
+    for (const row of state.rows) {
+      const v = colValue(row, col.key);
+      counts.set(v, (counts.get(v) || 0) + 1);
+    }
+    const sortedValues = Array.from(counts.keys()).sort((a, b) => a.localeCompare(b));
+    const currentFilter = state.columnFilters[col.key] || null;
+
+    popoverList.textContent = "";
+    for (const val of sortedValues) {
+      const label = document.createElement("label");
+      label.className = "popover-item";
+      label.dataset.searchVal = val.toLowerCase();
+
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.value = val;
+      cb.checked = currentFilter ? currentFilter.has(val) : true;
+
+      const txt = document.createElement("span");
+      txt.className = "popover-item-label";
+      txt.textContent = val;
+      txt.title = val;
+
+      const cnt = document.createElement("span");
+      cnt.className = "popover-item-count";
+      cnt.textContent = `(${counts.get(val)})`;
+
+      label.appendChild(cb);
+      label.appendChild(txt);
+      label.appendChild(cnt);
+      popoverList.appendChild(label);
+    }
+
+    filterPopover.classList.add("open");
+    const rect = anchorBtn.getBoundingClientRect();
+    const popWidth = 260;
+    let left = rect.left;
+    if (left + popWidth > window.innerWidth - 10) {
+      left = Math.max(8, window.innerWidth - popWidth - 10);
+    }
+    const top = Math.min(window.innerHeight - 360, rect.bottom + 4);
+    filterPopover.style.left = `${left}px`;
+    filterPopover.style.top = `${Math.max(8, top)}px`;
+    popoverSearch.focus();
+  }
+
+  popoverSearch.addEventListener("input", () => {
+    const q = popoverSearch.value.trim().toLowerCase();
+    popoverList.querySelectorAll(".popover-item").forEach((item) => {
+      const match = !q || item.dataset.searchVal.includes(q);
+      item.style.display = match ? "flex" : "none";
+    });
+  });
+
+  popoverSelectAll.addEventListener("click", () => {
+    popoverList.querySelectorAll(".popover-item").forEach((item) => {
+      if (item.style.display !== "none") {
+        const cb = item.querySelector("input[type='checkbox']");
+        if (cb) cb.checked = true;
+      }
+    });
+  });
+
+  popoverClearAll.addEventListener("click", () => {
+    popoverList.querySelectorAll(".popover-item").forEach((item) => {
+      if (item.style.display !== "none") {
+        const cb = item.querySelector("input[type='checkbox']");
+        if (cb) cb.checked = false;
+      }
+    });
+  });
+
+  popoverCancel.addEventListener("click", closeFilterPopover);
+
+  popoverApply.addEventListener("click", () => {
+    if (!state.activePopoverCol) return;
+    const key = state.activePopoverCol.key;
+    const allCheckboxes = Array.from(popoverList.querySelectorAll("input[type='checkbox']"));
+    const checked = allCheckboxes.filter((cb) => cb.checked).map((cb) => cb.value);
+
+    if (checked.length === allCheckboxes.length) {
+      delete state.columnFilters[key];
+    } else {
+      state.columnFilters[key] = new Set(checked);
+    }
+    closeFilterPopover();
+    applyFilters();
+  });
+
+  document.addEventListener("click", (ev) => {
+    if (!filterPopover.classList.contains("open")) return;
+    if (!filterPopover.contains(ev.target) && !ev.target.closest(".filter-btn")) {
+      closeFilterPopover();
+    }
+  });
+
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape" && filterPopover.classList.contains("open")) {
+      closeFilterPopover();
+    }
+  });
+
+  // Edit Dialog
+  function syncResolutionEnabled() {
+    const isDone = editAckStatus.value === "Done";
+    editResolution.disabled = !isDone;
+    if (!isDone) {
+      editResolution.value = "";
+    }
+  }
+
+  editAckStatus.addEventListener("change", syncResolutionEnabled);
+
+  function addSummaryItem(key, val) {
+    const div = document.createElement("div");
+    const kEl = document.createElement("span");
+    kEl.className = "meta-key";
+    kEl.textContent = key;
+    const vEl = document.createElement("span");
+    vEl.className = "meta-val";
+    vEl.textContent = val || "-";
+    div.appendChild(kEl);
+    div.appendChild(vEl);
+    editSummary.appendChild(div);
+  }
+
+  function openEditModal(row) {
+    state.editingRow = row;
+    editDialogTitle.textContent = `Edit Detection #${row.id ?? "-"}`;
+    editSummary.textContent = "";
+    addSummaryItem("Title", row.description_category);
+    addSummaryItem("Risk Score / Severity", `${row.risk_score ?? "-"} (${row.severity || "-"})`);
+    addSummaryItem("IP Scope", row.ip_scope || "-");
+    addSummaryItem("Subnet / Device Type", `${row.subnet || "-"} / ${row.device_type || "-"}`);
+    addSummaryItem("Offender", row.offender_display || "-");
+    addSummaryItem("Victim", row.victim_display || "-");
+
+    editAckStatus.value = ["Open", "In Progress", "Acknowledged", "Done"].includes(row.ack_status)
+      ? row.ack_status
+      : "Open";
+    editResolution.value = row.resolution || "";
+    syncResolutionEnabled();
+
+    editChecker.value = row.checker || "";
+    editStatusAv.value = row.status_av && row.status_av !== "-" ? row.status_av : "";
+    editResponseAction.value = row.response_action && row.response_action !== "-" ? row.response_action : "";
+    editNotes.value = row.note_body !== undefined ? row.note_body : (row.notes || "");
+
+    if (typeof editDialog.showModal === "function") {
+      editDialog.showModal();
+    } else {
+      editDialog.setAttribute("open", "");
+    }
+  }
+
+  function closeEditModal() {
+    if (typeof editDialog.close === "function" && editDialog.open) {
+      editDialog.close();
+    } else {
+      editDialog.removeAttribute("open");
+    }
+    state.editingRow = null;
+  }
+
+  editDialogClose.addEventListener("click", closeEditModal);
+  editCancelBtn.addEventListener("click", closeEditModal);
+
+  editForm.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    if (!state.editingRow) return;
+    const row = state.editingRow;
+    editSaveBtn.disabled = true;
+    editSaveBtn.textContent = "Menyimpan...";
+
+    const demoQuery = state.mode === "demo" ? "?demo=1" : "";
+    try {
+      const resp = await fetch(`/api/detections/${encodeURIComponent(row.id)}${demoQuery}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ack_status: editAckStatus.value,
+          resolution: editAckStatus.value === "Done" ? editResolution.value : "",
+          checker: editChecker.value.trim(),
+          status_av: editStatusAv.value.trim(),
+          response_action: editResponseAction.value.trim(),
+          note_body: editNotes.value.trim(),
+          hostname: row.hostname || "",
+        }),
+      });
+      const data = await resp.json();
+      if (!resp.ok) {
+        throw new Error(data.error || `HTTP ${resp.status}`);
+      }
+      if (data.row) {
+        Object.assign(row, data.row);
+      }
+      applyFilters();
+      closeEditModal();
+      showToast(
+        state.mode === "live"
+          ? `Detection #${row.id} berhasil disimpan ke ExtraHop.`
+          : `Detection #${row.id} diperbarui (mode Demo).`,
+        "success"
+      );
+    } catch (err) {
+      showToast(`Gagal menyimpan: ${err.message}`, "error");
+    } finally {
+      editSaveBtn.disabled = false;
+      editSaveBtn.textContent = "Simpan ke ExtraHop";
+    }
+  });
+
+  // Fetch config & detections
+  function updateModeUi() {
+    modeBadge.textContent = state.mode === "live" ? "LIVE" : "DEMO";
+    modeBadge.classList.toggle("live", state.mode === "live");
+    modeBadge.classList.toggle("demo", state.mode !== "live");
+
+    if (state.configured && state.endpoint) {
+      endpointLabel.textContent = state.endpoint;
+      endpointLabel.hidden = false;
+      toggleModeBtn.hidden = false;
+      toggleModeBtn.textContent = state.mode === "live" ? "Beralih ke Demo" : "Beralih ke Live";
+    } else {
+      endpointLabel.hidden = true;
+      toggleModeBtn.hidden = true;
+    }
+  }
+
+  async function loadConfig() {
+    try {
+      const resp = await fetch("/api/config");
+      const cfg = await resp.json();
+      state.configured = Boolean(cfg.configured);
+      state.endpoint = cfg.endpoint || "";
+      state.mode = state.configured ? "live" : "demo";
+      updateModeUi();
+    } catch (err) {
+      showBanner(`Gagal memuat konfigurasi server: ${err.message}`, true);
+    }
+  }
+
+  async function loadDetections() {
+    state.loading = true;
+    refreshBtn.disabled = true;
+    refreshBtn.textContent = "Memuat...";
+    renderTableBody();
+
+    const params = new URLSearchParams();
+    if (state.forceDemo || !state.configured) {
+      params.set("demo", "1");
+    }
+    const rangeVal = timeRangeSelect.value;
+    if (rangeVal === "custom") {
+      if (fromInput.value) params.set("from_ms", String(new Date(fromInput.value).getTime()));
+      if (untilInput.value) params.set("until_ms", String(new Date(untilInput.value).getTime()));
+    } else {
+      params.set("hours", rangeVal);
+    }
+    if (riskFilterSelect.value) {
+      params.set("risk_score_min", riskFilterSelect.value);
+    }
+    params.set("limit", limitSelect.value || "200");
+
+    try {
+      const resp = await fetch(`/api/detections?${params.toString()}`);
+      const data = await resp.json();
+      if (!resp.ok) {
+        throw new Error(data.error || `HTTP ${resp.status}`);
+      }
+      state.mode = data.mode || "demo";
+      state.rows = Array.isArray(data.rows) ? data.rows : [];
+      updateModeUi();
+      showBanner(data.warning || "", false);
+      const ts = data.fetched_at ? new Date(data.fetched_at).toLocaleString("id-ID") : "-";
+      fetchedInfo.textContent = `Terakhir diperbarui: ${ts} · Total ditarik: ${state.rows.length} detection (${state.mode.toUpperCase()})`;
+      applyFilters();
+    } catch (err) {
+      state.rows = [];
+      applyFilters();
+      showBanner(`Gagal menarik data detection: ${err.message}`, true);
+      showToast(err.message, "error");
+    } finally {
+      state.loading = false;
+      refreshBtn.disabled = false;
+      refreshBtn.textContent = "Refresh";
+    }
+  }
+
+  // Export XLSX
+  exportXlsxBtn.addEventListener("click", async () => {
+    if (!state.filteredRows.length) {
+      showToast("Tidak ada baris untuk di-export.", "error");
+      return;
+    }
+    exportXlsxBtn.disabled = true;
+    try {
+      const resp = await fetch("/api/export/xlsx", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rows: state.filteredRows }),
+      });
+      if (!resp.ok) {
+        const errData = await resp.json().catch(() => ({}));
+        throw new Error(errData.error || `HTTP ${resp.status}`);
+      }
+      const blob = await resp.blob();
+      const cd = resp.headers.get("Content-Disposition") || "";
+      const match = cd.match(/filename="?([^"]+)"?/i);
+      const filename = match ? match[1] : "extrahop-detections.xlsx";
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast(`Export Excel berhasil (${state.filteredRows.length} baris).`, "success");
+    } catch (err) {
+      showToast(`Export Excel gagal: ${err.message}`, "error");
+    } finally {
+      exportXlsxBtn.disabled = false;
+    }
+  });
+
+  // Export CSV (UTF-8 BOM for Excel)
+  function csvCell(value) {
+    const str = String(value ?? "");
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+
+  exportCsvBtn.addEventListener("click", () => {
+    if (!state.filteredRows.length) {
+      showToast("Tidak ada baris untuk di-export.", "error");
+      return;
+    }
+    const header = COLUMNS.map((c) => csvCell(c.label)).join(",");
+    const body = state.filteredRows.map((row) =>
+      COLUMNS.map((c) => csvCell(row[c.key] ?? "")).join(",")
+    );
+    const csvContent = "\uFEFF" + [header, ...body].join("\r\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const stamp = new Date().toISOString().replace(/[:T]/g, "-").slice(0, 19);
+    a.href = url;
+    a.download = `extrahop-detections-${stamp}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showToast(`Export CSV berhasil (${state.filteredRows.length} baris).`, "success");
+  });
+
+  // Controls events
+  timeRangeSelect.addEventListener("change", () => {
+    const isCustom = timeRangeSelect.value === "custom";
+    customRangeGroup.classList.toggle("visible", isCustom);
+    if (!isCustom) {
+      loadDetections();
+    }
+  });
+
+  riskFilterSelect.addEventListener("change", loadDetections);
+  scopeFilterSelect.addEventListener("change", applyFilters);
+  limitSelect.addEventListener("change", loadDetections);
+  globalSearch.addEventListener("input", applyFilters);
+  refreshBtn.addEventListener("click", loadDetections);
+
+  resetFiltersBtn.addEventListener("click", () => {
+    state.columnFilters = {};
+    globalSearch.value = "";
+    riskFilterSelect.value = "";
+    scopeFilterSelect.value = "";
+    closeFilterPopover();
+    applyFilters();
+  });
+
+  toggleModeBtn.addEventListener("click", () => {
+    state.forceDemo = !state.forceDemo;
+    state.columnFilters = {};
+    loadDetections();
+  });
+
+  // Init
+  async function init() {
+    buildTableHeader();
+    const now = new Date();
+    const yesterday = new Date(now.getTime() - 24 * 3_600_000);
+    const toLocalInput = (d) => {
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    };
+    fromInput.value = toLocalInput(yesterday);
+    untilInput.value = toLocalInput(now);
+    await loadConfig();
+    await loadDetections();
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
