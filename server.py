@@ -870,6 +870,18 @@ class ExtraHopClient:
                 else:
                     other_pairs.append(pair)
 
+            def _dedup_pairs(pairs: list[tuple[dict[str, Any], list[Any]]]) -> list[tuple[dict[str, Any], list[Any]]]:
+                seen: set[tuple[str, str, str]] = set()
+                unique: list[tuple[dict[str, Any], list[Any]]] = []
+                for entry, tags in pairs:
+                    key = (entry["ip"], entry["hostname"], entry["locality"])
+                    if key not in seen:
+                        seen.add(key)
+                        unique.append((entry, tags))
+                return unique
+
+            offender_pairs = _dedup_pairs(offender_pairs)
+            victim_pairs = _dedup_pairs(victim_pairs)
             offender_entries = [pair[0] for pair in offender_pairs]
             victim_entries = [pair[0] for pair in victim_pairs]
 
@@ -985,6 +997,11 @@ class ExtraHopClient:
 def _build_initial_demo_rows() -> list[dict[str, Any]]:
     now_ms = int(time.time() * 1000)
     hour_ms = 3_600_000
+    base_hour_dt = dt.datetime.now().replace(minute=0, second=0, microsecond=0) - dt.timedelta(hours=1)
+    base_hour_ms = int(base_hour_dt.timestamp() * 1000)
+    t_1001 = base_hour_ms + 40 * 60_000
+    t_1007 = base_hour_ms + 12 * 60_000
+    t_1008 = base_hour_ms - 2 * hour_ms + 25 * 60_000
     rows = [
         {
             "id": 1001,
@@ -1015,7 +1032,7 @@ def _build_initial_demo_rows() -> list[dict[str, Any]]:
             "subnet": "Wifi Office",
             "device_type": "Mobile",
             "check_status": (
-                "12/29/2026 9:10:03 AM\n"
+                f"{format_start_time(t_1001)}\n"
                 "Arcadius-s-S24-Ultra sent data to one or more external endpoints. "
                 "The total amount of transferred bytes was unusual when compared to typical "
                 "outbound data transfers for this device. Check if the bulk transferred data "
@@ -1029,7 +1046,7 @@ def _build_initial_demo_rows() -> list[dict[str, Any]]:
             "checker": "Extrahop",
             "notes": "> Hostname: Arcadius-s-S24-Ultra\n> Already add to block by Firewall",
             "note_body": "> Hostname: Arcadius-s-S24-Ultra\n> Already add to block by Firewall",
-            "start_time": now_ms - hour_ms,
+            "start_time": t_1001,
             "categories": ["sec.exfil"],
             "extrahop_tags": ["BYOD"],
             "extrahop_url": "",
@@ -1268,6 +1285,98 @@ def _build_initial_demo_rows() -> list[dict[str, Any]]:
             "start_time": now_ms - 20 * hour_ms,
             "categories": ["sec.hardening"],
             "extrahop_tags": ["Unmanaged"],
+            "extrahop_url": "",
+        },
+        {
+            "id": 1007,
+            "title": "Data Exfiltration Activity",
+            "description_category": "Data Exfiltration Activity",
+            "risk_score": 84,
+            "severity": "High",
+            "offenders": [
+                {
+                    "ip": "10.2.48.2",
+                    "hostname": "Arcadius-s-S24-Ultra",
+                    "locality": "Internal",
+                    "subnet": "Wifi Office",
+                    "device_type": "Mobile",
+                }
+            ],
+            "victims": [
+                {
+                    "ip": "57.144.69.54",
+                    "hostname": "",
+                    "locality": "External",
+                    "subnet": "External",
+                    "device_type": "-",
+                }
+            ],
+            "ip_hostname": "10.2.48.2",
+            "hostname": "Arcadius-s-S24-Ultra",
+            "subnet": "Wifi Office",
+            "device_type": "Mobile",
+            "check_status": (
+                f"{format_start_time(t_1007)}\n"
+                "Arcadius-s-S24-Ultra sent data to one or more external endpoints (repeat event in same hour). "
+                "Dst: 57.144.69.54"
+            ),
+            "status_av": "BYOD",
+            "response_action": "Manual",
+            "ack_status": "Done",
+            "raw_status": "closed",
+            "resolution": "action_taken",
+            "checker": "Extrahop",
+            "notes": "> Hostname: Arcadius-s-S24-Ultra\n> Same-hour repeat event",
+            "note_body": "> Hostname: Arcadius-s-S24-Ultra\n> Same-hour repeat event",
+            "start_time": t_1007,
+            "categories": ["sec.exfil"],
+            "extrahop_tags": ["BYOD"],
+            "extrahop_url": "",
+        },
+        {
+            "id": 1008,
+            "title": "Data Exfiltration Activity",
+            "description_category": "Data Exfiltration Activity",
+            "risk_score": 82,
+            "severity": "High",
+            "offenders": [
+                {
+                    "ip": "10.2.48.2",
+                    "hostname": "Arcadius-s-S24-Ultra",
+                    "locality": "Internal",
+                    "subnet": "Wifi Office",
+                    "device_type": "Mobile",
+                }
+            ],
+            "victims": [
+                {
+                    "ip": "57.144.69.54",
+                    "hostname": "",
+                    "locality": "External",
+                    "subnet": "External",
+                    "device_type": "-",
+                }
+            ],
+            "ip_hostname": "10.2.48.2",
+            "hostname": "Arcadius-s-S24-Ultra",
+            "subnet": "Wifi Office",
+            "device_type": "Mobile",
+            "check_status": (
+                f"{format_start_time(t_1008)}\n"
+                "Arcadius-s-S24-Ultra sent data to one or more external endpoints (different hour event). "
+                "Dst: 57.144.69.54"
+            ),
+            "status_av": "BYOD",
+            "response_action": "Manual",
+            "ack_status": "Open",
+            "raw_status": "",
+            "resolution": "",
+            "checker": "Extrahop",
+            "notes": "> Hostname: Arcadius-s-S24-Ultra\n> Earlier hour activity — keep separate",
+            "note_body": "> Hostname: Arcadius-s-S24-Ultra\n> Earlier hour activity — keep separate",
+            "start_time": t_1008,
+            "categories": ["sec.exfil"],
+            "extrahop_tags": ["BYOD"],
             "extrahop_url": "",
         },
     ]
@@ -1603,7 +1712,7 @@ def api_detections() -> Response:
         )
 
     cached_count = db.count_detections(mode)
-    should_sync = sync_param or cached_count == 0
+    should_sync = sync_param
 
     if not should_sync:
         rows = db.list_detections(

@@ -1143,8 +1143,10 @@
 
     <div class="controls-row">
       <button id="syncBtn" class="btn btn-primary" type="button" data-i18n="syncLive">Sync ExtraHop</button>
+      <button id="loadDbBtn" class="btn" type="button">Muat dari DB (0)</button>
       <button id="resetFiltersBtn" class="btn" type="button" data-i18n="resetFilters">Reset Filter</button>
       <button id="columnsBtn" class="btn" type="button" aria-expanded="false" aria-controls="columnsPopover" data-i18n="columns">Kolom (14)</button>
+      <button id="dedupBtn" class="btn" type="button" aria-pressed="false">Dedup (1 Jam): Off</button>
       <div class="spacer"></div>
       <button id="copySummaryBtn" class="btn" type="button" data-i18n="copySummary">Copy Ringkasan Shift</button>
       <button id="copyTsvBtn" class="btn" type="button" data-i18n="copyTsv">Copy Tabel (TSV)</button>
@@ -1537,9 +1539,14 @@
       search: "Pencarian",
       autoRefresh: "Auto-Refresh",
       syncLive: "Sync ExtraHop",
-      refreshDemo: "Muat Ulang DB",
+      loadDb: "Muat dari DB",
+      refreshDemo: "Muat Data Demo",
       resetFilters: "Reset Filter",
       columns: "Kolom",
+      dedupOff: "Dedup (1 Jam): Off",
+      dedupOn: "Dedup (1 Jam): On",
+      dedupSummary: (raw, deduped) => `Dedup 1 jam: ${raw} → ${deduped}`,
+      groupedIdsLabel: "ID Tergabung (Jam Sama)",
       copySummary: "Copy Ringkasan Shift",
       copyTsv: "Copy Tabel (TSV)",
       exportXlsx: "Export Excel (.xlsx)",
@@ -1582,6 +1589,8 @@
       resetDemo: "Reset Data Demo",
       selectedCount: (n) => `${n} dipilih`,
       noRows: "Tidak ada detection yang cocok dengan filter saat ini.",
+      idleHint: "Belum ada data dimuat. Atur rentang waktu lalu klik 'Sync ExtraHop' untuk tarik data live, atau klik 'Muat dari DB' untuk melihat data tersimpan.",
+      readyStatus: (n) => `Siap · Tersimpan di DB: ${n} rows`,
       loading: "Memuat data...",
       sourceCache: "Cache DB lokal",
       sourceLive: "Live ExtraHop API",
@@ -1617,9 +1626,14 @@
       search: "Search",
       autoRefresh: "Auto-Refresh",
       syncLive: "Sync ExtraHop",
-      refreshDemo: "Reload DB",
+      loadDb: "Load from DB",
+      refreshDemo: "Load Demo Data",
       resetFilters: "Reset Filters",
       columns: "Columns",
+      dedupOff: "Dedup (Same Hour): Off",
+      dedupOn: "Dedup (Same Hour): On",
+      dedupSummary: (raw, deduped) => `Same-hour dedup: ${raw} → ${deduped}`,
+      groupedIdsLabel: "Grouped Detection IDs (Same Hour)",
       copySummary: "Copy Shift Summary",
       copyTsv: "Copy Table (TSV)",
       exportXlsx: "Export Excel (.xlsx)",
@@ -1662,6 +1676,8 @@
       resetDemo: "Reset Demo Data",
       selectedCount: (n) => `${n} selected`,
       noRows: "No detections match the current filters.",
+      idleHint: "No data loaded yet. Choose your time range and click 'Sync ExtraHop' to fetch live data, or click 'Load from DB' to view cached records.",
+      readyStatus: (n) => `Ready · Stored in DB: ${n} rows`,
       loading: "Loading data...",
       sourceCache: "Local SQLite Cache",
       sourceLive: "Live ExtraHop API",
@@ -1708,6 +1724,7 @@
       }
       return [...PRESET_14];
     })(),
+    dedupSameHour: localStorage.getItem("eh_dedup") === "1",
     activeMode: "demo",
     profiles: {},
     dbPath: "",
@@ -1722,6 +1739,7 @@
     editingRow: null,
     sourceLabel: "db",
     fetchedAt: "",
+    hasLoaded: false,
     loading: false,
     autoRefreshSec: 0,
     countdownSec: 0,
@@ -1773,7 +1791,9 @@
       if (typeof dict[k] === "string") el.placeholder = dict[k];
     });
     $("syncBtn").textContent = state.activeMode === "demo" ? dict.refreshDemo : dict.syncLive;
+    updateLoadDbBtn();
     $("columnsBtn").textContent = `${dict.columns} (${state.visibleCols.length})`;
+    updateDedupBtn();
     $("bulkCountLabel").textContent = dict.selectedCount(state.selectedIds.size);
 
     // Render Legend cards safely
@@ -1836,17 +1856,40 @@
       ep.textContent = prof.endpoint ? prof.endpoint.replace(/^https?:\/\//i, "") : "(not configured)";
     }
     $("syncBtn").textContent = state.activeMode === "demo" ? t().refreshDemo : t().syncLive;
+    updateLoadDbBtn();
+  }
+
+  function updateLoadDbBtn() {
+    const count = Number(state.dbCounts[state.activeMode] || 0);
+    const btn = $("loadDbBtn");
+    btn.textContent = `${t().loadDb} (${count})`;
+    btn.disabled = state.loading || count === 0;
+  }
+
+  function updateDedupBtn() {
+    const btn = $("dedupBtn");
+    btn.classList.toggle("btn-primary", state.dedupSameHour);
+    btn.setAttribute("aria-pressed", String(state.dedupSameHour));
+    btn.textContent = state.dedupSameHour ? t().dedupOn : t().dedupOff;
   }
 
   function updateFetchedLine() {
     const dict = t();
+    if (!state.hasLoaded) {
+      const count = Number(state.dbCounts[state.activeMode] || 0);
+      $("fetchedInfo").textContent = dict.readyStatus(count);
+      return;
+    }
     const srcText = state.sourceLabel === "live"
       ? dict.sourceLive
       : state.sourceLabel === "cache"
         ? dict.sourceCache
         : dict.sourceDb;
     const ts = state.fetchedAt ? new Date(state.fetchedAt).toLocaleString(state.lang === "id" ? "id-ID" : "en-US") : "-";
-    $("fetchedInfo").textContent = `${dict.lastSync}: ${ts} · ${srcText} · ${state.rows.length} rows`;
+    const dedupNote = state.dedupSameHour && state.filteredRows.length !== state.rows.length
+      ? ` · ${dict.dedupSummary(state.rows.length, state.filteredRows.length)}`
+      : "";
+    $("fetchedInfo").textContent = `${dict.lastSync}: ${ts} · ${srcText} · ${state.rows.length} rows${dedupNote}`;
   }
 
   function getActiveColumns() {
@@ -1920,10 +1963,12 @@
     selectAllCb.title = "Select all visible";
     selectAllCb.setAttribute("aria-label", "Select all visible detections");
     selectAllCb.addEventListener("change", () => {
-      if (selectAllCb.checked) {
-        for (const r of state.filteredRows) state.selectedIds.add(r.id);
-      } else {
-        for (const r of state.filteredRows) state.selectedIds.delete(r.id);
+      for (const r of state.filteredRows) {
+        const ids = Array.isArray(r._dedupIds) && r._dedupIds.length ? r._dedupIds : [r.id];
+        for (const id of ids) {
+          if (selectAllCb.checked) state.selectedIds.add(id);
+          else state.selectedIds.delete(id);
+        }
       }
       renderTableBody();
       updateBulkBar();
@@ -1990,6 +2035,77 @@
     thead.appendChild(tr);
   }
 
+  function sevFromScore(score) {
+    const n = Number(score);
+    if (!Number.isFinite(n) || n <= 0) return "Info";
+    if (n >= 80) return "High";
+    if (n >= 31) return "Medium";
+    return "Low";
+  }
+
+  function localHourBucket(startTimeMs) {
+    const ms = Number(startTimeMs);
+    if (!Number.isFinite(ms) || ms <= 0) return "";
+    const d = new Date(ms);
+    if (Number.isNaN(d.getTime())) return "";
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}`;
+  }
+
+  function normalizeParticipantKey(items, fallback) {
+    if (Array.isArray(items) && items.length > 0) {
+      const vals = items
+        .map((p) => String(p.ip || p.hostname || "").trim().toLowerCase())
+        .filter(Boolean);
+      return Array.from(new Set(vals)).sort().join(",");
+    }
+    return String(fallback || "").trim().toLowerCase();
+  }
+
+  function dedupKey(row) {
+    const title = String(row.title || row.description_category || "").trim().toLowerCase();
+    const offKey = normalizeParticipantKey(row.offenders, row.offender_display);
+    const vicKey = normalizeParticipantKey(row.victims, row.victim_display);
+    const hour = localHourBucket(row.start_time);
+    return hour ? `${title}||${offKey}||${vicKey}||${hour}` : `${title}||${offKey}||${vicKey}||id:${row.id}`;
+  }
+
+  function deduplicateSameHour(rows) {
+    const groups = new Map();
+    for (const r of rows) {
+      const k = dedupKey(r);
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(r);
+    }
+    const result = [];
+    for (const grp of groups.values()) {
+      if (grp.length === 1) {
+        const single = Object.assign({}, grp[0], { _dedupCount: 1, _dedupIds: [grp[0].id] });
+        result.push(single);
+        continue;
+      }
+      const sorted = [...grp].sort((a, b) => {
+        const tDiff = (Number(b.start_time) || 0) - (Number(a.start_time) || 0);
+        if (tDiff !== 0) return tDiff;
+        const rDiff = (Number(b.risk_score) || 0) - (Number(a.risk_score) || 0);
+        if (rDiff !== 0) return rDiff;
+        return (Number(b.id) || 0) - (Number(a.id) || 0);
+      });
+      const rep = Object.assign({}, sorted[0]);
+      const maxRisk = Math.max(...grp.map((x) => Number(x.risk_score) || 0));
+      const hourLabel = localHourBucket(rep.start_time);
+      rep.risk_score = maxRisk;
+      rep.severity = sevFromScore(maxRisk);
+      rep._dedupCount = grp.length;
+      rep._dedupIds = grp.map((x) => x.id);
+      rep._dedupHour = hourLabel;
+      const suffix = hourLabel ? `[×${grp.length} events @ ${hourLabel}:00]` : `[×${grp.length} events]`;
+      rep.check_status = rep.check_status ? `${rep.check_status}\n${suffix}` : suffix;
+      result.push(rep);
+    }
+    return result;
+  }
+
   function applyFilters() {
     const q = $("globalSearch").value.trim().toLowerCase();
     const scope = $("scopeFilterSelect").value;
@@ -2009,6 +2125,10 @@
       return true;
     });
 
+    if (state.dedupSameHour) {
+      list = deduplicateSameHour(list);
+    }
+
     if (state.sortKey && state.sortDir) {
       const dir = state.sortDir === "asc" ? 1 : -1;
       list = [...list].sort((a, b) => compareRows(a, b, state.sortKey) * dir);
@@ -2019,6 +2139,7 @@
     renderTableBody();
     renderKpis();
     updateBulkBar();
+    updateFetchedLine();
     $("columnsBtn").textContent = `${t().columns} (${state.visibleCols.length})`;
   }
 
@@ -2049,7 +2170,10 @@
     const selectAllCb = $("selectAllVisibleCb");
     if (selectAllCb) {
       const vis = state.filteredRows;
-      selectAllCb.checked = vis.length > 0 && vis.every((r) => state.selectedIds.has(r.id));
+      selectAllCb.checked = vis.length > 0 && vis.every((r) => {
+        const ids = Array.isArray(r._dedupIds) && r._dedupIds.length ? r._dedupIds : [r.id];
+        return ids.every((id) => state.selectedIds.has(id));
+      });
     }
   }
 
@@ -2123,7 +2247,11 @@
       const td = document.createElement("td");
       td.colSpan = cols.length + 1;
       td.className = "empty-state";
-      td.textContent = state.loading ? t().loading : t().noRows;
+      td.textContent = state.loading
+        ? t().loading
+        : state.hasLoaded
+          ? t().noRows
+          : t().idleHint;
       tr.appendChild(td);
       tbody.appendChild(tr);
       return;
@@ -2131,20 +2259,25 @@
 
     const frag = document.createDocumentFragment();
     for (const row of state.filteredRows) {
+      const rowIds = Array.isArray(row._dedupIds) && row._dedupIds.length ? row._dedupIds : [row.id];
+      const allSelected = rowIds.every((id) => state.selectedIds.has(id));
       const tr = document.createElement("tr");
-      tr.classList.toggle("selected", state.selectedIds.has(row.id));
+      tr.classList.toggle("selected", allSelected);
       tr.addEventListener("click", () => openEditModal(row));
 
       const tdCb = document.createElement("td");
       tdCb.className = "col-center";
       const cb = document.createElement("input");
       cb.type = "checkbox";
-      cb.checked = state.selectedIds.has(row.id);
+      cb.checked = allSelected;
       cb.setAttribute("aria-label", `Select detection #${row.id}`);
       cb.addEventListener("click", (ev) => ev.stopPropagation());
       cb.addEventListener("change", () => {
-        if (cb.checked) state.selectedIds.add(row.id);
-        else state.selectedIds.delete(row.id);
+        if (cb.checked) {
+          for (const id of rowIds) state.selectedIds.add(id);
+        } else {
+          for (const id of rowIds) state.selectedIds.delete(id);
+        }
         tr.classList.toggle("selected", cb.checked);
         updateBulkBar();
       });
@@ -2190,6 +2323,14 @@
               openEditModal(row);
             });
             actions.appendChild(editBtn);
+
+            if (row._dedupCount && row._dedupCount > 1) {
+              const dupBadge = document.createElement("span");
+              dupBadge.className = "badge sev-medium";
+              dupBadge.textContent = `×${row._dedupCount}`;
+              dupBadge.title = `${row._dedupHour ? row._dedupHour + ":00 · " : ""}IDs: ${(row._dedupIds || []).join(", ")}`;
+              actions.appendChild(dupBadge);
+            }
 
             if (row.extrahop_url) {
               const link = document.createElement("a");
@@ -2408,7 +2549,10 @@
 
   function openEditModal(row) {
     state.editingRow = row;
-    $("editDialogTitle").textContent = `Edit Detection #${row.id}`;
+    const isGrouped = Array.isArray(row._dedupIds) && row._dedupIds.length > 1;
+    $("editDialogTitle").textContent = isGrouped
+      ? `Edit Group (${row._dedupIds.length} detections)`
+      : `Edit Detection #${row.id}`;
     const box = $("editSummary");
     box.textContent = "";
     addSummary(box, "Title", row.description_category);
@@ -2417,6 +2561,9 @@
     addSummary(box, "Subnet / Device Type", `${row.subnet || "-"} / ${row.device_type || "-"}`);
     addSummary(box, "Offender", row.offender_display);
     addSummary(box, "Victim", row.victim_display);
+    if (isGrouped) {
+      addSummary(box, t().groupedIdsLabel, row._dedupIds.map((id) => `#${id}`).join(", "));
+    }
 
     const wrap = $("editConsoleWrap");
     if (row.extrahop_url) {
@@ -2446,27 +2593,55 @@
     const row = state.editingRow;
     const btn = $("editSaveBtn");
     btn.disabled = true;
+    const isGrouped = Array.isArray(row._dedupIds) && row._dedupIds.length > 1;
     try {
-      const resp = await fetch(`/api/detections/${encodeURIComponent(row.id)}?mode=${encodeURIComponent(state.activeMode)}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          mode: state.activeMode,
-          ack_status: $("editAckStatus").value,
-          resolution: $("editAckStatus").value === "Done" ? $("editResolution").value : "",
-          checker: $("editChecker").value.trim(),
-          status_av: $("editStatusAv").value.trim(),
-          response_action: $("editResponseAction").value.trim(),
-          note_body: $("editNotes").value.trim(),
-          hostname: row.hostname || "",
-        }),
-      });
-      const data = await resp.json();
-      if (!resp.ok) throw new Error(data.error || `HTTP ${resp.status}`);
-      if (data.row) Object.assign(row, data.row);
-      applyFilters();
-      $("editDialog").close();
-      showToast(t().savedToast(row.id), "success");
+      if (isGrouped) {
+        const resp = await fetch("/api/detections/bulk", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            mode: state.activeMode,
+            ids: row._dedupIds,
+            ack_status: $("editAckStatus").value,
+            resolution: $("editAckStatus").value === "Done" ? $("editResolution").value : "",
+            checker: $("editChecker").value.trim(),
+            status_av: $("editStatusAv").value.trim(),
+            response_action: $("editResponseAction").value.trim(),
+            note_body: $("editNotes").value.trim(),
+            note_mode: "replace",
+          }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+        const updMap = new Map((data.updated || []).map((r) => [r.id, r]));
+        state.rows = state.rows.map((r) => (updMap.has(r.id) ? Object.assign({}, r, updMap.get(r.id)) : r));
+        applyFilters();
+        $("editDialog").close();
+        showToast(t().bulkResult((data.updated || []).length, (data.failed || []).length), (data.failed || []).length ? "error" : "success");
+      } else {
+        const resp = await fetch(`/api/detections/${encodeURIComponent(row.id)}?mode=${encodeURIComponent(state.activeMode)}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            mode: state.activeMode,
+            ack_status: $("editAckStatus").value,
+            resolution: $("editAckStatus").value === "Done" ? $("editResolution").value : "",
+            checker: $("editChecker").value.trim(),
+            status_av: $("editStatusAv").value.trim(),
+            response_action: $("editResponseAction").value.trim(),
+            note_body: $("editNotes").value.trim(),
+            hostname: row.hostname || "",
+          }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+        if (data.row) {
+          state.rows = state.rows.map((r) => (r.id === row.id ? Object.assign({}, r, data.row) : r));
+        }
+        applyFilters();
+        $("editDialog").close();
+        showToast(t().savedToast(row.id), "success");
+      }
     } catch (err) {
       showToast(err.message, "error");
     } finally {
@@ -2671,7 +2846,15 @@
       if (!resp.ok) throw new Error(data.error || `HTTP ${resp.status}`);
       populateSettingsUi(data);
       showToast(`Cache ${mode.toUpperCase()} cleared.`, "success");
-      if (state.activeMode === mode) loadDetections(false);
+      if (state.activeMode === mode) {
+        state.rows = [];
+        state.filteredRows = [];
+        state.selectedIds.clear();
+        state.hasLoaded = false;
+        updateLoadDbBtn();
+        updateFetchedLine();
+        applyFilters();
+      }
     } catch (err) {
       showToast(err.message, "error");
     }
@@ -2693,6 +2876,9 @@
     state.filteredRows = [];
     state.columnFilters = {};
     state.selectedIds.clear();
+    state.hasLoaded = false;
+    state.fetchedAt = "";
+    showBanner("", false);
     renderTableBody();
     renderKpis();
     updateBulkBar();
@@ -2705,7 +2891,8 @@
       });
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       populateSettingsUi(await resp.json());
-      await loadDetections(false);
+      updateFetchedLine();
+      renderTableBody();
     } catch (err) {
       showBanner(`Failed to switch mode: ${err.message}`, true);
       showToast(err.message, "error");
@@ -2718,6 +2905,7 @@
   async function loadDetections(forceSync = false) {
     state.loading = true;
     $("syncBtn").disabled = true;
+    $("loadDbBtn").disabled = true;
     renderTableBody();
 
     const params = new URLSearchParams();
@@ -2740,6 +2928,10 @@
       state.rows = Array.isArray(data.rows) ? data.rows : [];
       state.sourceLabel = data.source || "db";
       state.fetchedAt = data.fetched_at || "";
+      state.hasLoaded = true;
+      if (typeof data.db_total === "number") {
+        state.dbCounts[state.activeMode] = data.db_total;
+      }
       state.selectedIds.clear();
       showBanner(data.warning || "", false);
       updateFetchedLine();
@@ -2750,6 +2942,7 @@
     } finally {
       state.loading = false;
       $("syncBtn").disabled = false;
+      updateLoadDbBtn();
     }
   }
 
@@ -2920,19 +3113,18 @@
   $("timeRangeSelect").addEventListener("change", () => {
     const isCustom = $("timeRangeSelect").value === "custom";
     $("customRangeGroup").classList.toggle("visible", isCustom);
-    if (!isCustom) loadDetections(false);
-  });
-  $("fromInput").addEventListener("change", () => {
-    if ($("timeRangeSelect").value === "custom") loadDetections(false);
-  });
-  $("untilInput").addEventListener("change", () => {
-    if ($("timeRangeSelect").value === "custom") loadDetections(false);
   });
   $("riskFilterSelect").addEventListener("change", applyFilters);
   $("scopeFilterSelect").addEventListener("change", applyFilters);
-  $("limitSelect").addEventListener("change", () => loadDetections(false));
   $("globalSearch").addEventListener("input", applyFilters);
   $("syncBtn").addEventListener("click", () => loadDetections(state.activeMode !== "demo"));
+  $("loadDbBtn").addEventListener("click", () => loadDetections(false));
+  $("dedupBtn").addEventListener("click", () => {
+    state.dedupSameHour = !state.dedupSameHour;
+    localStorage.setItem("eh_dedup", state.dedupSameHour ? "1" : "0");
+    updateDedupBtn();
+    applyFilters();
+  });
   $("resetFiltersBtn").addEventListener("click", () => {
     state.columnFilters = {};
     state.sortKey = null;
@@ -2944,10 +3136,13 @@
     applyFilters();
   });
 
-  // Init
+  // Init (no auto-fetch: wait for explicit Sync ExtraHop or Load from DB)
   async function init() {
     applyTheme();
     applyLanguage();
+    buildTableHeader();
+    renderTableBody();
+    renderKpis();
     const now = new Date();
     const pad = (n) => String(n).padStart(2, "0");
     const fmt = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -2955,7 +3150,7 @@
     $("untilInput").value = fmt(now);
     await loadConfig();
     applyLanguage();
-    await loadDetections(false);
+    renderTableBody();
   }
   init();
 })();
