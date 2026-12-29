@@ -1,4 +1,4 @@
-"""Local HTTPS proxy and Flask backend for ExtraHop Reveal(x) 360 Detection Report."""
+"""Local HTTPS proxy and Flask backend for ExtraHop Reveal(x) 360 & Enterprise Detection Report."""
 
 from __future__ import annotations
 
@@ -17,17 +17,20 @@ from typing import Any
 from urllib.parse import urlparse
 
 import requests
+import urllib3
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import NameOID
 from flask import Flask, Response, jsonify, request, send_from_directory
 
+import db
 from xlsx_export import build_xlsx
 
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
 CERT_DIR = BASE_DIR / "certs"
+DB_PATH = BASE_DIR / "data" / "extrahop.db"
 
 
 def load_dotenv_file(env_path: Path) -> None:
@@ -104,9 +107,7 @@ def ensure_tls_cert(cert_dir: Path) -> tuple[Path, Path]:
     return cert_path, key_path
 
 
-# ---------------------------------------------------------------------------
 # Pure mapping helpers
-# ---------------------------------------------------------------------------
 
 _MD_LINK_RE = re.compile(r"\[([^\]]+)\]\([^)]+\)")
 _NOTE_AV_RE = re.compile(r"^\s*\[Status AV:\s*([^\]]+?)\s*\]\s*$", re.IGNORECASE)
@@ -496,27 +497,34 @@ def build_locality_index(
     return entries
 
 
-# ---------------------------------------------------------------------------
-# ExtraHop Reveal(x) 360 OAuth2 API Client
-# ---------------------------------------------------------------------------
+# Unified ExtraHop API Client (Reveal(x) 360 OAuth2 & Enterprise API Key)
 
 
-class ExtraHop360Client:
-    """Thread-safe OAuth2 Client Credentials client for ExtraHop Reveal(x) 360."""
+class ExtraHopClient:
+    """Thread-safe REST client supporting Reveal(x) 360 (OAuth2) and Enterprise (API Key)."""
 
     def __init__(
         self,
-        api_endpoint: str,
-        client_id: str,
-        client_secret: str,
+        mode: str = "360",
+        api_endpoint: str = "",
+        client_id: str = "",
+        client_secret: str = "",
+        api_key: str = "",
         verify_ssl: bool = True,
         default_checker: str = "Extrahop",
+        console_url: str = "",
     ) -> None:
+        self.mode = mode if mode in ("360", "enterprise") else "360"
         self.api_endpoint = (api_endpoint or "").strip().rstrip("/")
         self.client_id = (client_id or "").strip()
         self.client_secret = (client_secret or "").strip()
-        self.verify_ssl = verify_ssl
+        self.api_key = (api_key or "").strip()
+        self.verify_ssl = bool(verify_ssl)
         self.default_checker = (default_checker or "Extrahop").strip() or "Extrahop"
+        self.console_url = (console_url or "").strip().rstrip("/")
+
+        if not self.verify_ssl:
+            urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
         self._token_lock = threading.Lock()
         self._access_token: str | None = None
@@ -528,17 +536,42 @@ class ExtraHop360Client:
         self._device_tags_cache: dict[int, tuple[float, list[Any]]] = {}
 
     def is_configured(self) -> bool:
-        if not self.api_endpoint or not self.client_id or not self.client_secret:
+        if not self.api_endpoint:
             return False
-        if "your-tenant" in self.api_endpoint.lower():
-            return False
-        return True
+        if self.mode == "360":
+            if not self.client_id or not self.client_secret:
+                return False
+            if "your-tenant" in self.api_endpoint.lower():
+                return False
+            return True
+        return bool(self.api_key)
 
     def masked_endpoint(self) -> str:
         if not self.api_endpoint:
             return ""
         parsed = urlparse(self.api_endpoint)
         return parsed.netloc or self.api_endpoint
+
+    def derive_console_url(self) -> str:
+        if self.console_url:
+            return self.console_url
+        if not self.api_endpoint:
+            return ""
+        if self.mode == "360":
+            return self.api_endpoint.replace(".api.cloud.extrahop.com", ".cloud.extrahop.com")
+        return self.api_endpoint
+
+    def detection_url(self, detection_id: Any) -> str:
+        base = self.derive_console_url()
+        if not base or detection_id is None:
+            return ""
+        return f"{base}/extrahop/#/detections/detail/{detection_id}"
+
+    def _build_auth_header(self, force_refresh: bool = False) -> str:
+        if self.mode == "enterprise":
+            return f"ExtraHop apikey={self.api_key}"
+        token = self._get_token(force_refresh=force_refresh)
+        return f"Bearer {token}"
 
     def _fetch_token(self) -> str:
         basic_raw = f"{self.client_id}:{self.client_secret}".encode("utf-8")
@@ -579,10 +612,10 @@ class ExtraHop360Client:
         timeout: int = 25,
     ) -> requests.Response:
         url = f"{self.api_endpoint}{path}"
-        token = self._get_token()
-        for attempt in range(2):
+        max_attempts = 2 if self.mode == "360" else 1
+        for attempt in range(max_attempts):
             headers = {
-                "Authorization": f"Bearer {token}",
+                "Authorization": self._build_auth_header(force_refresh=(attempt > 0)),
                 "Accept": "application/json",
             }
             if json_body is not None:
@@ -595,14 +628,56 @@ class ExtraHop360Client:
                 verify=self.verify_ssl,
                 timeout=timeout,
             )
-            if resp.status_code == 401 and attempt == 0:
-                token = self._get_token(force_refresh=True)
+            if self.mode == "360" and resp.status_code == 401 and attempt == 0:
                 continue
             if allow_404 and resp.status_code == 404:
                 return resp
             resp.raise_for_status()
             return resp
         raise RuntimeError("Unexpected authentication retry exit.")
+
+    def test_connection(self) -> dict[str, Any]:
+        if not self.is_configured():
+            raise ValueError(
+                "Endpoint, Client ID, dan Client Secret wajib diisi untuk Reveal(x) 360."
+                if self.mode == "360"
+                else "Endpoint dan API Key wajib diisi untuk Reveal(x) Enterprise."
+            )
+        version = ""
+        try:
+            eh_resp = self.request("GET", "/api/v1/extrahop", allow_404=True, timeout=15)
+            if eh_resp.status_code == 200 and eh_resp.content:
+                eh_data = eh_resp.json()
+                if isinstance(eh_data, dict):
+                    version = str(eh_data.get("version") or eh_data.get("edition") or "").strip()
+        except requests.RequestException:
+            version = ""
+
+        loc_count = 0
+        loc_resp = self.request("GET", "/api/v1/networklocalities", allow_404=True, timeout=15)
+        if loc_resp.status_code == 200 and loc_resp.content:
+            loc_data = loc_resp.json()
+            if isinstance(loc_data, list):
+                loc_count = len(loc_data)
+
+        det_resp = self.request(
+            "POST",
+            "/api/v1/detections/search",
+            json_body={"from": -86_400_000, "limit": 1},
+            timeout=15,
+        )
+        det_data = det_resp.json() if det_resp.content else []
+        det_ok = isinstance(det_data, list)
+
+        return {
+            "ok": True,
+            "mode": self.mode,
+            "endpoint": self.masked_endpoint(),
+            "console_url": self.derive_console_url(),
+            "version": version or "-",
+            "localities_count": loc_count,
+            "detections_readable": det_ok,
+        }
 
     def get_network_localities(self) -> list[tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, str, bool]]:
         now = time.time()
@@ -740,7 +815,7 @@ class ExtraHop360Client:
                 kind, obj_id = futures[fut]
                 try:
                     val = fut.result()
-                except Exception:
+                except (requests.RequestException, ValueError, RuntimeError):
                     val = {} if kind == "device" else ([] if kind == "tags" else "")
                 if kind == "device":
                     devices_map[obj_id] = val
@@ -798,8 +873,6 @@ class ExtraHop360Client:
             offender_entries = [pair[0] for pair in offender_pairs]
             victim_entries = [pair[0] for pair in victim_pairs]
 
-            # Smart primary internal asset selection:
-            # 1) first Internal offender, 2) first Internal victim, 3) first offender, 4) first participant
             internal_offenders = [pair for pair in offender_pairs if pair[0]["locality"] == "Internal"]
             internal_victims = [pair for pair in victim_pairs if pair[0]["locality"] == "Internal"]
             if internal_offenders:
@@ -872,6 +945,7 @@ class ExtraHop360Client:
                     "start_time": det.get("start_time"),
                     "categories": det.get("categories") or [],
                     "extrahop_tags": _normalize_tag_names(primary_tags),
+                    "extrahop_url": self.detection_url(det_id),
                 }
             )
         return rows
@@ -885,10 +959,12 @@ class ExtraHop360Client:
         status_av: str | None = None,
         response_action: str | None = None,
         note_body: str | None = None,
+        update_meta: bool = True,
         update_note: bool = False,
     ) -> dict[str, Any]:
-        patch_payload = build_detection_patch_payload(ack_status, resolution, checker)
-        self.request("PATCH", f"/api/v1/detections/{detection_id}", json_body=patch_payload)
+        if update_meta:
+            patch_payload = build_detection_patch_payload(ack_status, resolution, checker)
+            self.request("PATCH", f"/api/v1/detections/{detection_id}", json_body=patch_payload)
 
         if update_note:
             composed = compose_note_text(status_av, response_action, note_body)
@@ -903,9 +979,7 @@ class ExtraHop360Client:
         return det if isinstance(det, dict) else {}
 
 
-# ---------------------------------------------------------------------------
-# Demo dataset (includes exact row from user's screenshot)
-# ---------------------------------------------------------------------------
+# Demo dataset (seeded into SQLite only if demo table is empty)
 
 
 def _build_initial_demo_rows() -> list[dict[str, Any]]:
@@ -958,6 +1032,7 @@ def _build_initial_demo_rows() -> list[dict[str, Any]]:
             "start_time": now_ms - hour_ms,
             "categories": ["sec.exfil"],
             "extrahop_tags": ["BYOD"],
+            "extrahop_url": "",
         },
         {
             "id": 1002,
@@ -1003,6 +1078,7 @@ def _build_initial_demo_rows() -> list[dict[str, Any]]:
             "start_time": now_ms - 2 * hour_ms,
             "categories": ["sec.exploit"],
             "extrahop_tags": ["edr:Defender EDR"],
+            "extrahop_url": "",
         },
         {
             "id": 1003,
@@ -1055,6 +1131,7 @@ def _build_initial_demo_rows() -> list[dict[str, Any]]:
             "start_time": now_ms - 4 * hour_ms,
             "categories": ["sec.lateral"],
             "extrahop_tags": ["av:CrowdStrike"],
+            "extrahop_url": "",
         },
         {
             "id": 1004,
@@ -1100,6 +1177,7 @@ def _build_initial_demo_rows() -> list[dict[str, Any]]:
             "start_time": now_ms - 7 * hour_ms,
             "categories": ["sec.c2"],
             "extrahop_tags": ["BYOD"],
+            "extrahop_url": "",
         },
         {
             "id": 1005,
@@ -1152,6 +1230,7 @@ def _build_initial_demo_rows() -> list[dict[str, Any]]:
             "start_time": now_ms - 12 * hour_ms,
             "categories": ["sec.recon"],
             "extrahop_tags": ["Managed"],
+            "extrahop_url": "",
         },
         {
             "id": 1006,
@@ -1189,6 +1268,7 @@ def _build_initial_demo_rows() -> list[dict[str, Any]]:
             "start_time": now_ms - 20 * hour_ms,
             "categories": ["sec.hardening"],
             "extrahop_tags": ["Unmanaged"],
+            "extrahop_url": "",
         },
     ]
     for row in rows:
@@ -1202,27 +1282,108 @@ def _build_initial_demo_rows() -> list[dict[str, Any]]:
     return rows
 
 
-_DEMO_LOCK = threading.Lock()
-_DEMO_ROWS: list[dict[str, Any]] = _build_initial_demo_rows()
+# Database initialization & client cache
+
+_ENV_DEFAULTS = {
+    "endpoint_360": os.environ.get("EXTRAHOP_API_ENDPOINT", ""),
+    "client_id": os.environ.get("EXTRAHOP_CLIENT_ID", ""),
+    "client_secret": os.environ.get("EXTRAHOP_CLIENT_SECRET", ""),
+    "verify_ssl_360": _parse_bool(os.environ.get("EXTRAHOP_VERIFY_SSL"), default=True),
+    "console_url_360": os.environ.get("EXTRAHOP_CONSOLE_URL", ""),
+    "endpoint_ent": os.environ.get("EXTRAHOP_ENTERPRISE_ENDPOINT", ""),
+    "api_key": os.environ.get("EXTRAHOP_ENTERPRISE_API_KEY", ""),
+    "verify_ssl_ent": _parse_bool(os.environ.get("EXTRAHOP_ENTERPRISE_VERIFY_SSL"), default=False),
+    "console_url_ent": os.environ.get("EXTRAHOP_ENTERPRISE_CONSOLE_URL", ""),
+    "default_checker": os.environ.get("DEFAULT_CHECKER", "Extrahop"),
+}
+
+db.init_db(DB_PATH, env_defaults=_ENV_DEFAULTS, initial_demo_rows=_build_initial_demo_rows())
+
+_CLIENT_LOCK = threading.Lock()
+_CLIENT_CACHE: dict[str, ExtraHopClient] = {}
 
 
-# ---------------------------------------------------------------------------
+def invalidate_client_cache(mode: str | None = None) -> None:
+    with _CLIENT_LOCK:
+        if mode:
+            _CLIENT_CACHE.pop(mode, None)
+        else:
+            _CLIENT_CACHE.clear()
+
+
+def build_client_for_mode(mode: str) -> ExtraHopClient:
+    if mode not in ("360", "enterprise"):
+        raise ValueError(f"Unsupported live mode: {mode}")
+    with _CLIENT_LOCK:
+        if mode in _CLIENT_CACHE:
+            return _CLIENT_CACHE[mode]
+        prof = db.get_profile(mode, masked=False)
+        cli = ExtraHopClient(
+            mode=mode,
+            api_endpoint=prof.get("endpoint", ""),
+            client_id=prof.get("client_id", ""),
+            client_secret=prof.get("client_secret", ""),
+            api_key=prof.get("api_key", ""),
+            verify_ssl=bool(prof.get("verify_ssl", mode == "360")),
+            default_checker=prof.get("default_checker", "Extrahop"),
+            console_url=prof.get("console_url", ""),
+        )
+        _CLIENT_CACHE[mode] = cli
+        return cli
+
+
+def _active_mode() -> str:
+    mode = db.get_state("active_mode", "demo")
+    return mode if mode in db.VALID_MODES else "demo"
+
+
+def _resolve_request_mode(explicit: str | None) -> str:
+    raw = (explicit or "").strip().lower()
+    if raw in db.VALID_MODES:
+        return raw
+    return _active_mode()
+
+
+def _masked_config_payload() -> dict[str, Any]:
+    profiles = db.get_all_profiles(masked=True)
+    mode = _active_mode()
+    return {
+        "active_mode": mode,
+        "profiles": profiles,
+        "use_https": USE_HTTPS,
+        "db_path": str(db.get_db_path() or DB_PATH),
+        "last_sync": {
+            "360": db.get_state("last_sync_360", ""),
+            "enterprise": db.get_state("last_sync_enterprise", ""),
+            "demo": db.get_state("last_sync_demo", ""),
+        },
+        "db_counts": {
+            "360": db.count_detections("360"),
+            "enterprise": db.count_detections("enterprise"),
+            "demo": db.count_detections("demo"),
+        },
+    }
+
+
+def _http_error_message(exc: requests.HTTPError, prefix: str = "ExtraHop API error") -> str:
+    detail = ""
+    status_label = "HTTP"
+    if exc.response is not None:
+        status_label = str(exc.response.status_code)
+        try:
+            detail = exc.response.text[:400]
+        except (AttributeError, UnicodeDecodeError):
+            detail = str(exc)
+    return f"{prefix} ({status_label}): {detail or str(exc)}"
+
+
 # Flask app
-# ---------------------------------------------------------------------------
 
 app = Flask(__name__, static_folder=str(STATIC_DIR), static_url_path="/static")
 
 USE_HTTPS = _parse_bool(os.environ.get("USE_HTTPS"), default=True)
 if "--http" in sys.argv:
     USE_HTTPS = False
-
-client = ExtraHop360Client(
-    api_endpoint=os.environ.get("EXTRAHOP_API_ENDPOINT", ""),
-    client_id=os.environ.get("EXTRAHOP_CLIENT_ID", ""),
-    client_secret=os.environ.get("EXTRAHOP_CLIENT_SECRET", ""),
-    verify_ssl=_parse_bool(os.environ.get("EXTRAHOP_VERIFY_SSL"), default=True),
-    default_checker=os.environ.get("DEFAULT_CHECKER", "Extrahop"),
-)
 
 
 @app.get("/")
@@ -1232,64 +1393,122 @@ def index() -> Response:
 
 @app.get("/api/health")
 def api_health() -> Response:
+    profiles = db.get_all_profiles(masked=True)
     return jsonify(
         {
             "ok": True,
-            "configured": client.is_configured(),
+            "active_mode": _active_mode(),
+            "configured_360": bool(profiles.get("360", {}).get("configured")),
+            "configured_enterprise": bool(profiles.get("enterprise", {}).get("configured")),
             "https": USE_HTTPS,
+            "db_path": str(db.get_db_path() or DB_PATH),
         }
     )
 
 
 @app.get("/api/config")
 def api_config() -> Response:
-    return jsonify(
-        {
-            "configured": client.is_configured(),
-            "endpoint": client.masked_endpoint(),
-            "default_checker": client.default_checker,
-            "use_https": USE_HTTPS,
-        }
+    return jsonify(_masked_config_payload())
+
+
+@app.post("/api/mode")
+def api_set_mode() -> Response:
+    payload = request.get_json(silent=True) or {}
+    mode = str(payload.get("mode") or "").strip().lower()
+    if mode not in db.VALID_MODES:
+        return jsonify({"error": f"Mode tidak valid: {mode}"}), 400
+    db.set_state("active_mode", mode)
+    return jsonify(_masked_config_payload())
+
+
+@app.get("/api/settings")
+def api_get_settings() -> Response:
+    return jsonify(_masked_config_payload())
+
+
+@app.put("/api/settings")
+def api_save_settings() -> Response:
+    payload = request.get_json(silent=True) or {}
+    updated_modes: list[str] = []
+
+    try:
+        if "profiles" in payload and isinstance(payload["profiles"], dict):
+            for mode in db.PROFILE_MODES:
+                if mode in payload["profiles"] and isinstance(payload["profiles"][mode], dict):
+                    db.save_profile(mode, payload["profiles"][mode])
+                    invalidate_client_cache(mode)
+                    updated_modes.append(mode)
+        elif payload.get("mode") in db.PROFILE_MODES:
+            mode = str(payload["mode"])
+            db.save_profile(mode, payload)
+            invalidate_client_cache(mode)
+            updated_modes.append(mode)
+        else:
+            return jsonify({"error": "Payload settings harus berisi 'mode' ('360'/'enterprise') atau 'profiles'."}), 400
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+    res = _masked_config_payload()
+    res["updated_modes"] = updated_modes
+    return jsonify(res)
+
+
+@app.post("/api/settings/test")
+def api_test_settings() -> Response:
+    payload = request.get_json(silent=True) or {}
+    mode = str(payload.get("mode") or "").strip().lower()
+    if mode not in db.PROFILE_MODES:
+        return jsonify({"error": "Mode harus '360' atau 'enterprise'."}), 400
+
+    saved = db.get_profile(mode, masked=False)
+    endpoint = str(payload.get("endpoint") if "endpoint" in payload else saved["endpoint"]).strip()
+    console_url = str(payload.get("console_url") if "console_url" in payload else saved["console_url"]).strip()
+    client_id = str(payload.get("client_id") if "client_id" in payload else saved["client_id"]).strip()
+    client_secret = str(payload.get("client_secret") or "").strip() or saved["client_secret"]
+    api_key = str(payload.get("api_key") or "").strip() or saved["api_key"]
+    verify_ssl = bool(payload["verify_ssl"]) if "verify_ssl" in payload else bool(saved["verify_ssl"])
+    default_checker = str(payload.get("default_checker") or saved["default_checker"]).strip() or "Extrahop"
+
+    temp_client = ExtraHopClient(
+        mode=mode,
+        api_endpoint=endpoint,
+        client_id=client_id,
+        client_secret=client_secret,
+        api_key=api_key,
+        verify_ssl=verify_ssl,
+        default_checker=default_checker,
+        console_url=console_url,
     )
+    try:
+        result = temp_client.test_connection()
+        return jsonify(result)
+    except ValueError as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 400
+    except requests.HTTPError as exc:
+        return jsonify({"ok": False, "error": _http_error_message(exc, "Gagal autentikasi / API")}), 502
+    except requests.RequestException as exc:
+        return jsonify({"ok": False, "error": f"Gagal terhubung ke ExtraHop: {exc}"}), 502
+    except Exception as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 500
 
 
-def _filter_demo_rows(
-    rows: list[dict[str, Any]],
-    from_ms: int | None,
-    until_ms: int | None,
-    risk_score_min: int | None,
-    statuses: list[str] | None,
-    limit: int,
-) -> list[dict[str, Any]]:
-    filtered: list[dict[str, Any]] = []
-    allowed_statuses = set()
-    if statuses:
-        for st in statuses:
-            low = st.strip().lower()
-            if low in ("open", ".none"):
-                allowed_statuses.add("")
-                allowed_statuses.add("new")
-            else:
-                allowed_statuses.add(low)
-
-    for row in rows:
-        st_ms = row.get("start_time")
-        if from_ms is not None and isinstance(st_ms, (int, float)) and st_ms < from_ms:
-            continue
-        if until_ms is not None and isinstance(st_ms, (int, float)) and st_ms > until_ms:
-            continue
-        if risk_score_min is not None and (row.get("risk_score") or 0) < risk_score_min:
-            continue
-        if allowed_statuses and str(row.get("raw_status") or "").lower() not in allowed_statuses:
-            continue
-        filtered.append(copy.deepcopy(row))
-    return filtered[:limit]
+@app.post("/api/cache/clear")
+def api_clear_cache() -> Response:
+    payload = request.get_json(silent=True) or {}
+    mode = _resolve_request_mode(payload.get("mode"))
+    reseed = _build_initial_demo_rows() if mode == "demo" else None
+    deleted = db.clear_detections(mode, reseed_demo_rows=reseed)
+    res = _masked_config_payload()
+    res["cleared_mode"] = mode
+    res["deleted"] = deleted
+    return jsonify(res)
 
 
 @app.get("/api/detections")
 def api_detections() -> Response:
     demo_param = request.args.get("demo", "").strip().lower() in ("1", "true", "yes")
-    use_demo = demo_param or not client.is_configured()
+    mode = "demo" if demo_param else _resolve_request_mode(request.args.get("mode"))
+    sync_param = request.args.get("sync", "").strip().lower() in ("1", "true", "yes")
 
     now_ms = int(time.time() * 1000)
     hours_raw = request.args.get("hours")
@@ -1323,7 +1542,7 @@ def api_detections() -> Response:
                 from_ms = now_ms - hours * 3_600_000
             except ValueError:
                 from_ms = now_ms - 24 * 3_600_000
-        else:
+        elif mode != "demo":
             from_ms = now_ms - 24 * 3_600_000
 
     risk_score_min: int | None = None
@@ -1334,67 +1553,102 @@ def api_detections() -> Response:
             risk_score_min = None
 
     statuses = [s.strip() for s in status_raw.split(",") if s.strip()] if status_raw else None
-    fetched_at = dt.datetime.now(dt.timezone.utc).astimezone().isoformat(timespec="seconds")
 
-    if use_demo:
-        with _DEMO_LOCK:
-            rows = _filter_demo_rows(
-                _DEMO_ROWS,
-                from_ms=None if demo_param and not hours_raw and not from_raw else from_ms,
-                until_ms=until_ms,
-                risk_score_min=risk_score_min,
-                statuses=statuses,
-                limit=limit,
-            )
-            if not rows and not status_raw and not risk_min_raw and not from_raw:
-                rows = copy.deepcopy(_DEMO_ROWS)[:limit]
-        warning = None
-        if not client.is_configured():
-            warning = (
-                "Kredensial ExtraHop belum diisi di .env — menampilkan data Demo. "
-                "Salin .env.example menjadi .env lalu restart server untuk mode Live."
-            )
+    if mode == "demo":
+        rows = db.list_detections(
+            "demo",
+            from_ms=from_ms if (from_raw or hours_raw) else None,
+            until_ms=until_ms,
+            risk_score_min=risk_score_min,
+            limit=limit,
+        )
+        if not rows and not status_raw and not risk_min_raw and not from_raw and not hours_raw:
+            rows = db.list_detections("demo", limit=limit)
+        if statuses:
+            allowed = set()
+            for st in statuses:
+                low = st.lower()
+                if low in ("open", ".none"):
+                    allowed.update(("", "new"))
+                else:
+                    allowed.add(low)
+            rows = [r for r in rows if str(r.get("raw_status") or "").lower() in allowed]
+        last_sync = db.get_state("last_sync_demo", "")
         return jsonify(
             {
                 "mode": "demo",
+                "source": "db",
+                "configured": True,
                 "count": len(rows),
+                "db_total": db.count_detections("demo"),
                 "rows": rows,
-                "fetched_at": fetched_at,
-                "warning": warning,
+                "fetched_at": last_sync or dt.datetime.now(dt.timezone.utc).astimezone().isoformat(timespec="seconds"),
+                "warning": None,
+            }
+        )
+
+    cli = build_client_for_mode(mode)
+    if not cli.is_configured():
+        return jsonify(
+            {
+                "mode": mode,
+                "source": "none",
+                "configured": False,
+                "count": 0,
+                "db_total": db.count_detections(mode),
+                "rows": [],
+                "fetched_at": "",
+                "warning": f"Profil {mode.upper()} belum dikonfigurasi. Buka Settings di kanan atas untuk mengisi kredensial dan Test Connection.",
+            }
+        )
+
+    cached_count = db.count_detections(mode)
+    should_sync = sync_param or cached_count == 0
+
+    if not should_sync:
+        rows = db.list_detections(
+            mode,
+            from_ms=from_ms,
+            until_ms=until_ms,
+            risk_score_min=risk_score_min,
+            limit=limit,
+        )
+        return jsonify(
+            {
+                "mode": mode,
+                "source": "cache",
+                "configured": True,
+                "count": len(rows),
+                "db_total": cached_count,
+                "rows": rows,
+                "fetched_at": db.get_state(f"last_sync_{mode}", ""),
             }
         )
 
     try:
-        rows = client.fetch_enriched_rows(
-            from_ms=from_ms,
+        fresh_rows = cli.fetch_enriched_rows(
+            from_ms=from_ms if from_ms is not None else now_ms - 24 * 3_600_000,
             until_ms=until_ms,
             limit=limit,
             risk_score_min=risk_score_min,
             statuses=statuses,
         )
+        db.upsert_detections(mode, fresh_rows)
+        synced_at = dt.datetime.now(dt.timezone.utc).astimezone().isoformat(timespec="seconds")
+        db.set_state(f"last_sync_{mode}", synced_at)
         return jsonify(
             {
-                "mode": "live",
-                "count": len(rows),
-                "rows": rows,
-                "fetched_at": fetched_at,
+                "mode": mode,
+                "source": "live",
+                "configured": True,
+                "count": len(fresh_rows),
+                "db_total": db.count_detections(mode),
+                "rows": fresh_rows,
+                "fetched_at": synced_at,
             }
         )
     except requests.HTTPError as exc:
-        detail = ""
-        if exc.response is not None:
-            try:
-                detail = exc.response.text[:400]
-            except Exception:
-                detail = str(exc)
-        return (
-            jsonify(
-                {
-                    "error": f"ExtraHop API error ({exc.response.status_code if exc.response is not None else 'HTTP'}): {detail or str(exc)}"
-                }
-            ),
-            502,
-        )
+        return jsonify({"error": _http_error_message(exc)}), 502
     except requests.RequestException as exc:
         return jsonify({"error": f"Gagal terhubung ke ExtraHop API: {exc}"}), 502
     except Exception as exc:
@@ -1405,7 +1659,7 @@ def api_detections() -> Response:
 def api_update_detection(detection_id: int) -> Response:
     payload = request.get_json(silent=True) or {}
     demo_param = request.args.get("demo", "").strip().lower() in ("1", "true", "yes")
-    use_demo = demo_param or not client.is_configured()
+    mode = "demo" if demo_param else _resolve_request_mode(payload.get("mode") or request.args.get("mode"))
 
     ack_status = payload.get("ack_status")
     resolution = payload.get("resolution")
@@ -1416,33 +1670,34 @@ def api_update_detection(detection_id: int) -> Response:
     hostname = str(payload.get("hostname") or "").strip()
 
     update_note = any(k in payload for k in ("status_av", "response_action", "note_body"))
+    existing = db.get_detection(mode, detection_id)
 
-    if use_demo:
-        with _DEMO_LOCK:
-            target = next((r for r in _DEMO_ROWS if r.get("id") == detection_id), None)
-            if target is None:
-                return jsonify({"error": f"Detection {detection_id} tidak ditemukan (demo)."}), 404
-            patch_body = build_detection_patch_payload(ack_status, resolution, checker)
-            new_raw_status = patch_body.get("status")
-            target["raw_status"] = new_raw_status or ""
-            target["ack_status"] = map_ack_status(new_raw_status)
-            if new_raw_status == "closed":
-                target["resolution"] = patch_body.get("resolution") or ""
-            else:
-                target["resolution"] = ""
-            if checker is not None:
-                target["checker"] = checker.strip() or client.default_checker
-            if status_av is not None:
-                target["status_av"] = status_av.strip() or "-"
-            if response_action is not None:
-                target["response_action"] = response_action.strip() or "-"
-            if note_body is not None:
-                target["note_body"] = note_body.strip()
-                target["notes"] = format_notes_display(target.get("hostname", ""), target["note_body"])
-            return jsonify({"mode": "demo", "row": copy.deepcopy(target)})
+    if mode == "demo":
+        if existing is None:
+            return jsonify({"error": f"Detection {detection_id} tidak ditemukan (demo)."}), 404
+        patch_body = build_detection_patch_payload(ack_status, resolution, checker)
+        new_raw_status = patch_body.get("status")
+        existing["raw_status"] = new_raw_status or ""
+        existing["ack_status"] = map_ack_status(new_raw_status)
+        existing["resolution"] = (patch_body.get("resolution") or "") if new_raw_status == "closed" else ""
+        if checker is not None:
+            existing["checker"] = checker.strip() or "Extrahop"
+        if status_av is not None:
+            existing["status_av"] = status_av.strip() or "-"
+        if response_action is not None:
+            existing["response_action"] = response_action.strip() or "-"
+        if note_body is not None:
+            existing["note_body"] = note_body.strip()
+            existing["notes"] = format_notes_display(existing.get("hostname", ""), existing["note_body"])
+        db.upsert_detection("demo", existing)
+        return jsonify({"mode": "demo", "row": existing})
+
+    cli = build_client_for_mode(mode)
+    if not cli.is_configured():
+        return jsonify({"error": f"Profil {mode.upper()} belum dikonfigurasi."}), 400
 
     try:
-        updated_det = client.update_detection(
+        updated_det = cli.update_detection(
             detection_id=detection_id,
             ack_status=ack_status,
             resolution=resolution,
@@ -1450,45 +1705,161 @@ def api_update_detection(detection_id: int) -> Response:
             status_av=status_av,
             response_action=response_action,
             note_body=note_body,
+            update_meta=True,
             update_note=update_note,
         )
         new_raw_status = updated_det.get("status")
         new_resolution = updated_det.get("resolution") or ""
         new_assignee = str(updated_det.get("assignee") or "").strip()
         final_note_body = (note_body or "").strip()
-        return jsonify(
+
+        merged = copy.deepcopy(existing) if existing else {"id": detection_id}
+        final_hostname = hostname or str(merged.get("hostname") or "")
+        merged.update(
             {
-                "mode": "live",
-                "row": {
-                    "id": detection_id,
-                    "raw_status": new_raw_status or "",
-                    "ack_status": map_ack_status(new_raw_status),
-                    "resolution": new_resolution,
-                    "checker": new_assignee if new_assignee else client.default_checker,
-                    "status_av": (status_av or "").strip() or "-",
-                    "response_action": (response_action or "").strip() or infer_response_action("", new_resolution, None),
-                    "note_body": final_note_body,
-                    "notes": format_notes_display(hostname, final_note_body),
-                },
+                "id": detection_id,
+                "raw_status": new_raw_status or "",
+                "ack_status": map_ack_status(new_raw_status),
+                "resolution": new_resolution,
+                "checker": new_assignee if new_assignee else cli.default_checker,
+                "status_av": (status_av or "").strip() or "-",
+                "response_action": (response_action or "").strip() or infer_response_action("", new_resolution, None),
+                "note_body": final_note_body,
+                "notes": format_notes_display(final_hostname, final_note_body),
             }
         )
+        if existing is not None:
+            db.upsert_detection(mode, merged)
+        return jsonify({"mode": mode, "row": merged})
     except requests.HTTPError as exc:
-        detail = ""
-        if exc.response is not None:
-            try:
-                detail = exc.response.text[:400]
-            except Exception:
-                detail = str(exc)
-        return (
-            jsonify(
-                {
-                    "error": f"Gagal update ExtraHop API ({exc.response.status_code if exc.response is not None else 'HTTP'}): {detail or str(exc)}"
-                }
-            ),
-            502,
-        )
+        return jsonify({"error": _http_error_message(exc, "Gagal update ExtraHop API")}), 502
     except requests.RequestException as exc:
         return jsonify({"error": f"Gagal terhubung ke ExtraHop API: {exc}"}), 502
+
+
+@app.post("/api/detections/bulk")
+def api_bulk_update_detections() -> Response:
+    payload = request.get_json(silent=True) or {}
+    mode = _resolve_request_mode(payload.get("mode"))
+    ids_raw = payload.get("ids")
+    if not isinstance(ids_raw, list) or not ids_raw:
+        return jsonify({"error": "Pilih minimal satu detection."}), 400
+
+    try:
+        ids = list(dict.fromkeys(int(x) for x in ids_raw))
+    except (TypeError, ValueError):
+        return jsonify({"error": "Daftar ID tidak valid."}), 400
+
+    new_ack = str(payload.get("ack_status") or "").strip()
+    new_res = str(payload.get("resolution") or "").strip()
+    new_checker = str(payload.get("checker") or "").strip()
+    new_av = str(payload.get("status_av") or "").strip()
+    new_action = str(payload.get("response_action") or "").strip()
+    new_note = str(payload.get("note_body") or "").strip()
+    note_mode = str(payload.get("note_mode") or "append").strip().lower()
+    if note_mode not in ("append", "replace"):
+        note_mode = "append"
+
+    has_meta_change = bool(new_ack or new_checker)
+    has_note_change = bool(new_av or new_action or new_note)
+    if not has_meta_change and not has_note_change:
+        return jsonify({"error": "Isi minimal satu field untuk diubah."}), 400
+
+    cli: ExtraHopClient | None = None
+    if mode != "demo":
+        cli = build_client_for_mode(mode)
+        if not cli.is_configured():
+            return jsonify({"error": f"Profil {mode.upper()} belum dikonfigurasi."}), 400
+
+    def _merge_row(existing: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+        row = copy.deepcopy(existing)
+        eff_ack = new_ack if new_ack else str(row.get("ack_status") or "Open")
+        eff_res = (new_res if new_res else str(row.get("resolution") or "")) if eff_ack == "Done" else ""
+        eff_checker = new_checker if new_checker else str(row.get("checker") or "")
+        eff_av = new_av if new_av else str(row.get("status_av") or "")
+        eff_action = new_action if new_action else str(row.get("response_action") or "")
+
+        old_note = str(row.get("note_body") or "").strip()
+        if new_note:
+            eff_note = f"{old_note}\n{new_note}".strip() if (note_mode == "append" and old_note) else new_note
+        else:
+            eff_note = old_note
+
+        row["ack_status"] = eff_ack
+        row["raw_status"] = reverse_ack_status(eff_ack) or ""
+        row["resolution"] = eff_res if eff_ack == "Done" else ""
+        if eff_checker:
+            row["checker"] = eff_checker
+        if eff_av:
+            row["status_av"] = eff_av
+        if eff_action:
+            row["response_action"] = eff_action
+        row["note_body"] = eff_note
+        row["notes"] = format_notes_display(str(row.get("hostname") or ""), eff_note)
+
+        args = {
+            "ack_status": eff_ack,
+            "resolution": eff_res,
+            "checker": eff_checker,
+            "status_av": eff_av,
+            "response_action": eff_action,
+            "note_body": eff_note,
+        }
+        return row, args
+
+    updated: list[dict[str, Any]] = []
+    failed: list[dict[str, Any]] = []
+
+    if mode == "demo":
+        for det_id in ids:
+            existing = db.get_detection("demo", det_id)
+            if existing is None:
+                failed.append({"id": det_id, "error": "Not found"})
+                continue
+            merged, _ = _merge_row(existing)
+            db.upsert_detection("demo", merged)
+            updated.append(merged)
+        return jsonify({"mode": "demo", "updated": updated, "failed": failed})
+
+    assert cli is not None
+
+    def _apply_one(det_id: int) -> dict[str, Any]:
+        existing = db.get_detection(mode, det_id) or {"id": det_id}
+        merged, args = _merge_row(existing)
+        det = cli.update_detection(
+            detection_id=det_id,
+            ack_status=args["ack_status"],
+            resolution=args["resolution"],
+            checker=args["checker"],
+            status_av=args["status_av"],
+            response_action=args["response_action"],
+            note_body=args["note_body"],
+            update_meta=has_meta_change,
+            update_note=has_note_change,
+        )
+        if det:
+            raw_st = det.get("status")
+            merged["raw_status"] = raw_st or ""
+            merged["ack_status"] = map_ack_status(raw_st)
+            merged["resolution"] = str(det.get("resolution") or "")
+            assignee = str(det.get("assignee") or "").strip()
+            if assignee:
+                merged["checker"] = assignee
+        db.upsert_detection(mode, merged)
+        return merged
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        future_map = {pool.submit(_apply_one, det_id): det_id for det_id in ids}
+        for fut in as_completed(future_map):
+            det_id = future_map[fut]
+            try:
+                updated.append(fut.result())
+            except requests.HTTPError as exc:
+                failed.append({"id": det_id, "error": _http_error_message(exc)})
+            except Exception as exc:
+                failed.append({"id": det_id, "error": str(exc)})
+
+    return jsonify({"mode": mode, "updated": updated, "failed": failed})
 
 
 @app.post("/api/export/xlsx")
@@ -1497,7 +1868,13 @@ def api_export_xlsx() -> Response:
     rows = payload.get("rows")
     if not isinstance(rows, list):
         return jsonify({"error": "Body harus berisi array 'rows'."}), 400
-    xlsx_bytes = build_xlsx(rows)
+    visible_columns = payload.get("columns")
+    if not isinstance(visible_columns, list):
+        visible_columns = None
+    meta = payload.get("meta") if isinstance(payload.get("meta"), dict) else {}
+    if "mode" not in meta:
+        meta["mode"] = _active_mode().upper()
+    xlsx_bytes = build_xlsx(rows, visible_columns=visible_columns, meta=meta)
     stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
     filename = f"extrahop-detections-{stamp}.xlsx"
     return Response(
@@ -1521,9 +1898,9 @@ def main() -> None:
         ssl_context = (str(cert_path), str(key_path))
         scheme = "https"
 
-    mode_label = "LIVE (Reveal(x) 360)" if client.is_configured() else "DEMO (.env belum diisi)"
+    active = _active_mode()
     print(f"ExtraHop Detection Report running at {scheme}://{host}:{port}  [also {scheme}://localhost:{port}]")
-    print(f"Mode: {mode_label}")
+    print(f"Active Mode: {active.upper()} | SQLite DB: {DB_PATH}")
     if USE_HTTPS:
         print("Catatan: Sertifikat TLS bersifat self-signed lokal; klik Advanced -> Proceed sekali di browser.")
 

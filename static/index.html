@@ -1,133 +1,247 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ExtraHop Reveal(x) 360 — Detection Report</title>
+<title>ExtraHop Detection Report</title>
 <style>
   :root {
-    --eh-header-bg: #00b0f0;
-    --eh-header-bg-hover: #009bd4;
-    --eh-header-text: #000000;
-    --border-strong: #1f2937;
-    --border-light: #d1d5db;
-    --bg-page: #f3f6f9;
-    --bg-card: #ffffff;
-    --text-main: #111827;
-    --text-muted: #4b5563;
+    color-scheme: light;
+    --bg: #f5f5f7;
+    --surface: #ffffff;
+    --surface-subtle: #f8f9fb;
+    --surface-elevated: #ffffff;
+    --border: rgba(15, 23, 42, 0.1);
+    --border-strong: rgba(15, 23, 42, 0.22);
+    --text: #1d1d1f;
+    --text-secondary: #6e6e73;
+    --accent: #0071e3;
+    --accent-hover: #0062c4;
+    --accent-soft: rgba(0, 113, 227, 0.1);
+    --success: #16803d;
+    --success-hover: #146c33;
+    --success-bg: #e7f6ec;
+    --danger: #c0262d;
+    --danger-bg: #fdecec;
+    --warn: #b45309;
+    --warn-bg: #fef4e2;
+    --info: #1d4ed8;
+    --info-bg: #e8f1fe;
+    --purple: #6d28d9;
+    --purple-bg: #f0ebfe;
+    --teal: #0f766e;
+    --teal-bg: #e6faf7;
+    --slate: #475569;
+    --slate-bg: #eef1f5;
+    --eh-head-bg: #00b0f0;
+    --eh-head-text: #000000;
+    --table-grid: rgba(15, 23, 42, 0.18);
+    --row-hover: #f0f7ff;
+    --row-selected: #e5f1ff;
+    --offender-bg: #fff5f5;
+    --offender-border: #dc2626;
+    --victim-bg: #f2fbf9;
+    --victim-border: #0d9488;
     --filter-active: #15803d;
     --filter-active-bg: #dcfce7;
-    --primary: #0284c7;
-    --primary-hover: #0369a1;
-    --success: #15803d;
-    --success-hover: #166534;
-    --danger: #b91c1c;
-    --danger-bg: #fee2e2;
-    --warn: #b45309;
-    --warn-bg: #fef3c7;
-    --ok: #166534;
-    --ok-bg: #dcfce7;
-    --info: #1d4ed8;
-    --info-bg: #dbeafe;
-    --purple: #6d28d9;
-    --purple-bg: #ede9fe;
-    --slate: #334155;
-    --slate-bg: #e2e8f0;
-    --shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
-    --shadow-lg: 0 12px 28px rgba(15, 23, 42, 0.18);
+    --seg-bg: rgba(15, 23, 42, 0.06);
+    --seg-active: #ffffff;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04), 0 1px 4px rgba(0, 0, 0, 0.04);
+    --shadow-lg: 0 18px 42px rgba(15, 23, 42, 0.18);
+  }
+
+  html[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0b0d12;
+    --surface: #151922;
+    --surface-subtle: #1a1f2b;
+    --surface-elevated: #1d2330;
+    --border: rgba(255, 255, 255, 0.1);
+    --border-strong: rgba(255, 255, 255, 0.22);
+    --text: #f5f5f7;
+    --text-secondary: #98a2b3;
+    --accent: #3b9eff;
+    --accent-hover: #58adff;
+    --accent-soft: rgba(59, 158, 255, 0.16);
+    --success: #2ea043;
+    --success-hover: #3fb950;
+    --success-bg: rgba(46, 160, 67, 0.18);
+    --danger: #ff6b72;
+    --danger-bg: rgba(255, 107, 114, 0.16);
+    --warn: #f5b951;
+    --warn-bg: rgba(245, 185, 81, 0.16);
+    --info: #6cb2ff;
+    --info-bg: rgba(108, 178, 255, 0.16);
+    --purple: #b794f6;
+    --purple-bg: rgba(183, 148, 246, 0.18);
+    --teal: #5eead4;
+    --teal-bg: rgba(94, 234, 212, 0.14);
+    --slate: #cbd5e1;
+    --slate-bg: rgba(148, 163, 184, 0.16);
+    --eh-head-bg: #0369a1;
+    --eh-head-text: #f8fafc;
+    --table-grid: rgba(255, 255, 255, 0.14);
+    --row-hover: rgba(59, 158, 255, 0.08);
+    --row-selected: rgba(59, 158, 255, 0.15);
+    --offender-bg: rgba(220, 38, 38, 0.11);
+    --offender-border: #f87171;
+    --victim-bg: rgba(13, 148, 136, 0.12);
+    --victim-border: #2dd4bf;
+    --filter-active: #4ade80;
+    --filter-active-bg: rgba(22, 163, 74, 0.25);
+    --seg-bg: rgba(255, 255, 255, 0.08);
+    --seg-active: #273042;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+    --shadow-lg: 0 22px 52px rgba(0, 0, 0, 0.55);
   }
 
   * {
     box-sizing: border-box;
   }
 
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+
   html, body {
     margin: 0;
     padding: 0;
-    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
     font-size: 13px;
-    color: var(--text-main);
-    background: var(--bg-page);
+    color: var(--text);
+    background: var(--bg);
+    -webkit-font-smoothing: antialiased;
     min-height: 100vh;
   }
 
-  .app-shell {
+  .app {
     display: flex;
     flex-direction: column;
     min-height: 100vh;
-    padding: 12px 16px 20px;
+    padding: 12px 16px 18px;
     gap: 10px;
   }
 
   /* Header Bar */
   .topbar {
-    background: var(--bg-card);
-    border: 1px solid var(--border-light);
-    border-radius: 8px;
-    padding: 12px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 14px;
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    box-shadow: var(--shadow);
+    flex-wrap: wrap;
+    gap: 10px;
+    box-shadow: var(--shadow-sm);
   }
 
   .brand {
     display: flex;
     align-items: center;
     gap: 10px;
+    min-width: 220px;
+  }
+
+  .brand-mark {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: var(--accent);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: -0.02em;
+    flex-shrink: 0;
+  }
+
+  .brand-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    line-height: 1.2;
+  }
+
+  .brand-sub {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 2px;
+    font-size: 11px;
+    color: var(--text-secondary);
     flex-wrap: wrap;
   }
 
-  .brand h1 {
-    margin: 0;
-    font-size: 17px;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    color: #0f172a;
+  .mono {
+    font-family: ui-monospace, SFMono-Regular, Consolas, "Courier New", monospace;
+    font-variant-numeric: tabular-nums;
   }
 
-  .endpoint-label {
-    font-size: 12px;
-    color: var(--text-muted);
-    font-family: Consolas, "Courier New", monospace;
-    background: #f1f5f9;
-    padding: 2px 8px;
-    border-radius: 4px;
-  }
-
-  .mode-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    font-size: 11px;
-    font-weight: 700;
-    padding: 3px 9px;
+  .pill-dot {
+    width: 7px;
+    height: 7px;
     border-radius: 999px;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
+    display: inline-block;
+    background: var(--warn);
   }
+  .pill-dot.live { background: #16a34a; }
+  .pill-dot.off { background: #94a3b8; }
 
-  .mode-badge.live {
-    background: var(--ok-bg);
-    color: var(--ok);
-    border: 1px solid #86efac;
-  }
-
-  .mode-badge.demo {
-    background: var(--warn-bg);
-    color: var(--warn);
-    border: 1px solid #fcd34d;
-  }
-
-  .topbar-right {
+  .topbar-controls {
     display: flex;
     align-items: center;
     gap: 8px;
     flex-wrap: wrap;
   }
 
+  /* Apple-style Segmented Control */
+  .segmented {
+    display: inline-flex;
+    background: var(--seg-bg);
+    padding: 3px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    gap: 2px;
+  }
+
+  .seg-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.14s, color 0.14s, box-shadow 0.14s;
+  }
+
+  .seg-btn:hover {
+    color: var(--text);
+  }
+
+  .seg-btn.active {
+    background: var(--seg-active);
+    color: var(--text);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+  }
+
+  /* Buttons */
   .btn {
     display: inline-flex;
     align-items: center;
@@ -136,35 +250,36 @@
     font-family: inherit;
     font-size: 12px;
     font-weight: 600;
-    padding: 6px 12px;
-    border-radius: 6px;
-    border: 1px solid var(--border-light);
-    background: #ffffff;
-    color: var(--text-main);
+    height: 31px;
+    padding: 0 11px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
     cursor: pointer;
-    transition: background 0.12s, border-color 0.12s, opacity 0.12s;
     white-space: nowrap;
+    transition: background 0.12s, border-color 0.12s, opacity 0.12s;
   }
 
   .btn:hover:not(:disabled) {
-    background: #f1f5f9;
-    border-color: #94a3b8;
+    background: var(--surface-subtle);
+    border-color: var(--border-strong);
   }
 
   .btn:disabled {
-    opacity: 0.55;
+    opacity: 0.5;
     cursor: not-allowed;
   }
 
   .btn-primary {
-    background: var(--primary);
-    border-color: var(--primary);
+    background: var(--accent);
+    border-color: var(--accent);
     color: #ffffff;
   }
 
   .btn-primary:hover:not(:disabled) {
-    background: var(--primary-hover);
-    border-color: var(--primary-hover);
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
   }
 
   .btn-success {
@@ -178,149 +293,255 @@
     border-color: var(--success-hover);
   }
 
-  .btn-sm {
-    padding: 4px 8px;
-    font-size: 11px;
+  .btn-danger {
+    background: var(--danger-bg);
+    border-color: rgba(220, 38, 38, 0.35);
+    color: var(--danger);
   }
 
-  /* Warning Banner */
+  .btn-sm {
+    height: 26px;
+    padding: 0 8px;
+    font-size: 11px;
+    border-radius: 6px;
+  }
+
+  .btn-icon {
+    width: 31px;
+    padding: 0;
+  }
+
+  /* Banner */
   .banner {
     display: none;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: 10px;
     padding: 8px 14px;
-    border-radius: 6px;
+    border-radius: 10px;
     font-size: 12px;
-    border: 1px solid #fcd34d;
-    background: #fffbeb;
-    color: #92400e;
+    border: 1px solid rgba(180, 83, 9, 0.35);
+    background: var(--warn-bg);
+    color: var(--warn);
   }
-
-  .banner.visible {
-    display: flex;
-  }
-
+  .banner.visible { display: flex; }
   .banner.error {
-    border-color: #fca5a5;
-    background: #fef2f2;
-    color: #991b1b;
+    border-color: rgba(220, 38, 38, 0.35);
+    background: var(--danger-bg);
+    color: var(--danger);
   }
 
-  /* Controls & Filters Bar */
-  .controls-bar {
-    background: var(--bg-card);
-    border: 1px solid var(--border-light);
-    border-radius: 8px;
+  /* Controls Card */
+  .controls {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
     padding: 10px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .controls-row {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-end;
-    gap: 10px;
-    box-shadow: var(--shadow);
+    gap: 8px;
   }
 
-  .field-group {
+  .field {
     display: flex;
     flex-direction: column;
     gap: 3px;
   }
 
-  .field-group label {
-    font-size: 11px;
+  .field label {
+    font-size: 10.5px;
     font-weight: 600;
-    color: var(--text-muted);
+    color: var(--text-secondary);
+    letter-spacing: 0.01em;
   }
 
-  .field-group select,
-  .field-group input[type="text"],
-  .field-group input[type="search"],
-  .field-group input[type="datetime-local"] {
+  .field select,
+  .field input[type="text"],
+  .field input[type="search"],
+  .field input[type="datetime-local"] {
     font-family: inherit;
     font-size: 12px;
-    padding: 5px 8px;
-    border: 1px solid #cbd5e1;
-    border-radius: 5px;
-    background: #ffffff;
-    color: var(--text-main);
-    height: 30px;
+    height: 31px;
+    padding: 0 9px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--surface-subtle);
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.12s, box-shadow 0.12s;
   }
 
-  .field-group input[type="search"] {
-    min-width: 220px;
+  .field select:focus,
+  .field input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  .field input[type="search"] {
+    min-width: 210px;
   }
 
   .custom-range {
     display: none;
-    align-items: flex-end;
     gap: 8px;
+    align-items: flex-end;
   }
+  .custom-range.visible { display: flex; }
 
-  .custom-range.visible {
-    display: flex;
+  .spacer { flex: 1; }
+
+  .countdown-pill {
+    display: none;
+    align-items: center;
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
   }
+  .countdown-pill.visible { display: inline-flex; }
 
-  .controls-spacer {
-    flex: 1;
-  }
-
-  /* KPI Summary Bar */
+  /* KPI Bar */
   .kpi-bar {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
     gap: 8px;
   }
 
-  .kpi-card {
-    background: var(--bg-card);
-    border: 1px solid var(--border-light);
-    border-radius: 7px;
-    padding: 8px 12px;
-    box-shadow: var(--shadow);
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 12px;
+    box-shadow: var(--shadow-sm);
   }
 
   .kpi-label {
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: 600;
-    color: var(--text-muted);
+    color: var(--text-secondary);
     text-transform: uppercase;
-    letter-spacing: 0.03em;
+    letter-spacing: 0.04em;
   }
 
   .kpi-value {
-    font-size: 19px;
+    margin-top: 2px;
+    font-size: 20px;
     font-weight: 700;
-    line-height: 1.2;
-    color: #0f172a;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
   }
 
-  .kpi-card.high .kpi-value { color: var(--danger); }
-  .kpi-card.medium .kpi-value { color: var(--warn); }
-  .kpi-card.low .kpi-value { color: var(--ok); }
-  .kpi-card.open .kpi-value { color: var(--info); }
-  .kpi-card.done .kpi-value { color: var(--ok); }
+  .kpi.high .kpi-value { color: var(--danger); }
+  .kpi.medium .kpi-value { color: var(--warn); }
+  .kpi.low .kpi-value { color: var(--success); }
+  .kpi.open .kpi-value { color: var(--info); }
+  .kpi.done .kpi-value { color: var(--success); }
+
+  /* Collapsible Legend */
+  .legend {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+  }
+
+  .legend summary {
+    cursor: pointer;
+    padding: 8px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+    background: var(--surface-subtle);
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    user-select: none;
+  }
+  .legend summary::-webkit-details-marker { display: none; }
+  .legend summary::after { content: "▾"; color: var(--text-secondary); font-size: 12px; }
+  .legend[open] summary { border-bottom: 1px solid var(--border); }
+  .legend[open] summary::after { content: "▴"; }
+
+  .legend-grid {
+    padding: 10px 14px 12px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 8px;
+    font-size: 11.5px;
+    line-height: 1.45;
+    color: var(--text-secondary);
+  }
+
+  .legend-card {
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    border-left-width: 3px;
+  }
+  .legend-card strong { color: var(--text); }
+  .legend-card.offender { border-left-color: var(--offender-border); }
+  .legend-card.victim { border-left-color: var(--victim-border); }
+  .legend-card.internal { border-left-color: var(--accent); }
+  .legend-card.external { border-left-color: #ea580c; }
+  .legend-card.proxy { border-left-color: #64748b; }
+
+  .legend-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 3px;
+    color: var(--text);
+    font-weight: 700;
+  }
+
+  /* Bulk Action Bar */
+  .bulk-bar {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    background: var(--accent-soft);
+    border: 1px solid rgba(0, 113, 227, 0.3);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .bulk-bar.visible { display: flex; }
 
   .meta-line {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    font-size: 11.5px;
-    color: var(--text-muted);
-    padding: 0 2px;
+    justify-content: space-between;
     flex-wrap: wrap;
     gap: 8px;
+    font-size: 11.5px;
+    color: var(--text-secondary);
+    padding: 0 2px;
   }
 
-  /* Table Card */
+  /* Table */
   .table-card {
-    background: var(--bg-card);
+    background: var(--surface);
     border: 1px solid var(--border-strong);
-    border-radius: 6px;
+    border-radius: 10px;
     overflow: hidden;
-    box-shadow: var(--shadow);
+    box-shadow: var(--shadow-sm);
     flex: 1;
     display: flex;
     flex-direction: column;
@@ -328,7 +549,7 @@
 
   .table-scroll {
     overflow: auto;
-    max-height: calc(100vh - 285px);
+    max-height: calc(100vh - 300px);
     min-height: 260px;
   }
 
@@ -337,65 +558,72 @@
     border-collapse: separate;
     border-spacing: 0;
     table-layout: fixed;
-    min-width: 1920px;
   }
 
   table.report-table thead th {
     position: sticky;
     top: 0;
     z-index: 5;
-    background: var(--eh-header-bg);
-    color: var(--eh-header-text);
+    background: var(--eh-head-bg);
+    color: var(--eh-head-text);
     font-weight: 700;
-    font-size: 12px;
-    text-align: center;
-    padding: 8px 6px;
-    border-right: 1px solid var(--border-strong);
-    border-bottom: 2px solid var(--border-strong);
+    font-size: 11.5px;
+    padding: 7px 6px;
+    border-right: 1px solid var(--table-grid);
+    border-bottom: 1.5px solid var(--table-grid);
     vertical-align: middle;
     user-select: none;
   }
-
-  table.report-table thead th:last-child {
-    border-right: none;
-  }
+  table.report-table thead th:last-child { border-right: none; }
 
   .th-inner {
     display: flex;
     align-items: center;
-    justify-content: center;
+    justify-content: space-between;
     gap: 4px;
     width: 100%;
   }
 
-  .th-label {
+  .th-sort {
     flex: 1;
-    text-align: center;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+    cursor: pointer;
+    padding: 2px 1px;
     line-height: 1.25;
+    text-align: center;
+  }
+  .th-sort:hover { text-decoration: underline; }
+
+  .sort-ind {
+    font-size: 9px;
+    opacity: 0.9;
   }
 
   .filter-btn {
     flex-shrink: 0;
-    width: 20px;
-    height: 20px;
+    width: 19px;
+    height: 19px;
     padding: 0;
-    border-radius: 3px;
-    border: 1px solid rgba(0, 0, 0, 0.35);
-    background: rgba(255, 255, 255, 0.92);
-    color: #111827;
+    border-radius: 4px;
+    border: 1px solid rgba(0, 0, 0, 0.25);
+    background: rgba(255, 255, 255, 0.88);
+    color: #0f172a;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 11px;
-    line-height: 1;
+    font-size: 10px;
   }
-
-  .filter-btn:hover {
-    background: #ffffff;
-    border-color: #000000;
-  }
-
+  .filter-btn:hover { background: #ffffff; }
   .filter-btn.active {
     background: var(--filter-active-bg);
     border-color: var(--filter-active);
@@ -405,37 +633,50 @@
 
   table.report-table tbody td {
     padding: 8px 8px;
-    border-right: 1px solid var(--border-strong);
-    border-bottom: 1px solid var(--border-strong);
+    border-right: 1px solid var(--table-grid);
+    border-bottom: 1px solid var(--table-grid);
     vertical-align: middle;
     font-size: 12px;
     line-height: 1.4;
     word-break: break-word;
-    background: #ffffff;
+    background: var(--surface);
+  }
+  table.report-table tbody td:last-child { border-right: none; }
+
+  table.report-table tbody tr { cursor: pointer; }
+  table.report-table tbody tr:hover td { background: var(--row-hover); }
+  table.report-table tbody tr.selected td { background: var(--row-selected); }
+
+  .col-center { text-align: center; }
+  .col-left { text-align: left; }
+  .pre-wrap { white-space: pre-wrap; }
+
+  .row-actions {
+    margin-top: 5px;
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+    align-items: center;
   }
 
-  table.report-table tbody td:last-child {
-    border-right: none;
-  }
-
-  table.report-table tbody tr {
+  .mini-link {
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    background: var(--surface-subtle);
+    color: var(--text);
+    font-size: 10.5px;
+    font-weight: 600;
+    text-decoration: none;
     cursor: pointer;
   }
-
-  table.report-table tbody tr:hover td {
-    background: #f0f9ff;
-  }
-
-  .col-center {
-    text-align: center;
-  }
-
-  .col-left {
-    text-align: left;
-  }
-
-  .pre-wrap {
-    white-space: pre-wrap;
+  .mini-link:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-soft);
   }
 
   /* Badges */
@@ -443,265 +684,142 @@
     display: inline-block;
     padding: 2px 8px;
     border-radius: 999px;
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: 700;
-    line-height: 1.3;
+    line-height: 1.35;
     white-space: nowrap;
   }
+  .sev-high { background: var(--danger-bg); color: var(--danger); }
+  .sev-medium { background: var(--warn-bg); color: var(--warn); }
+  .sev-low { background: var(--success-bg); color: var(--success); }
+  .sev-info { background: var(--slate-bg); color: var(--slate); }
 
-  .sev-high { background: var(--danger-bg); color: var(--danger); border: 1px solid #fca5a5; }
-  .sev-medium { background: var(--warn-bg); color: var(--warn); border: 1px solid #fcd34d; }
-  .sev-low { background: var(--ok-bg); color: var(--ok); border: 1px solid #86efac; }
-  .sev-info { background: var(--slate-bg); color: var(--slate); border: 1px solid #cbd5e1; }
+  .ack-done { background: var(--success-bg); color: var(--success); }
+  .ack-in-progress { background: var(--info-bg); color: var(--info); }
+  .ack-acknowledged { background: var(--purple-bg); color: var(--purple); }
+  .ack-open { background: var(--slate-bg); color: var(--slate); }
 
-  .ack-done { background: var(--ok-bg); color: var(--ok); border: 1px solid #86efac; }
-  .ack-in-progress { background: var(--info-bg); color: var(--info); border: 1px solid #93c5fd; }
-  .ack-acknowledged { background: var(--purple-bg); color: var(--purple); border: 1px solid #c4b5fd; }
-  .ack-open { background: var(--slate-bg); color: var(--slate); border: 1px solid #cbd5e1; }
+  .scope-ext-in { background: var(--danger-bg); color: var(--danger); }
+  .scope-in-ext { background: var(--warn-bg); color: var(--warn); }
+  .scope-in-in { background: var(--info-bg); color: var(--info); }
+  .scope-ext-ext { background: #fce7f3; color: #be185d; }
+  html[data-theme="dark"] .scope-ext-ext { background: rgba(244, 114, 182, 0.16); color: #f472b6; }
+  .scope-only { background: var(--purple-bg); color: var(--purple); }
+  .scope-default { background: var(--slate-bg); color: var(--slate); }
 
-  .scope-ext-in { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; }
-  .scope-in-ext { background: #ffedd5; color: #c2410c; border: 1px solid #fdba74; }
-  .scope-in-in { background: #dbeafe; color: #1d4ed8; border: 1px solid #93c5fd; }
-  .scope-ext-ext { background: #fce7f3; color: #be185d; border: 1px solid #f9a8d4; }
-  .scope-only { background: #ede9fe; color: #6d28d9; border: 1px solid #c4b5fd; }
-  .scope-default { background: var(--slate-bg); color: var(--slate); border: 1px solid #cbd5e1; }
-
-  .participant-list {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    align-items: stretch;
-  }
-
+  .participant-list { display: flex; flex-direction: column; gap: 4px; }
   .participant-item {
     display: flex;
     flex-direction: column;
     gap: 2px;
     padding: 4px 6px;
-    border-radius: 4px;
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    border: 1px solid var(--border);
     border-left-width: 3px;
-    font-size: 11.5px;
+    font-size: 11px;
     line-height: 1.3;
   }
-
   .participant-item.role-offender {
-    border-left-color: #dc2626;
-    background: #fef2f2;
+    background: var(--offender-bg);
+    border-left-color: var(--offender-border);
   }
-
   .participant-item.role-victim {
-    border-left-color: #0d9488;
-    background: #f0fdfa;
+    background: var(--victim-bg);
+    border-left-color: var(--victim-border);
   }
-
   .participant-top {
     display: flex;
     align-items: center;
     gap: 5px;
     flex-wrap: wrap;
   }
-
   .loc-pill {
     display: inline-block;
     padding: 1px 6px;
     border-radius: 999px;
-    font-size: 10px;
+    font-size: 9.5px;
     font-weight: 700;
-    letter-spacing: 0.02em;
     white-space: nowrap;
   }
-
-  .loc-internal {
-    background: #e0f2fe;
-    color: #0369a1;
-    border: 1px solid #7dd3fc;
-  }
-
-  .loc-external {
-    background: #ffedd5;
-    color: #c2410c;
-    border: 1px solid #fdba74;
-  }
-
-  .loc-unknown {
-    background: #e2e8f0;
-    color: #475569;
-    border: 1px solid #cbd5e1;
-  }
-
+  .loc-internal { background: var(--info-bg); color: var(--info); }
+  .loc-external { background: var(--warn-bg); color: var(--warn); }
+  .loc-unknown { background: var(--slate-bg); color: var(--slate); }
   .participant-ip {
-    font-family: Consolas, "Courier New", monospace;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
     font-weight: 600;
-    color: #0f172a;
+    color: var(--text);
     word-break: break-all;
   }
-
   .participant-host {
-    color: #475569;
-    font-size: 11px;
+    color: var(--text-secondary);
+    font-size: 10.5px;
     word-break: break-word;
-  }
-
-  /* Collapsible ExtraHop Explanation Legend */
-  .legend-panel {
-    background: var(--bg-card);
-    border: 1px solid var(--border-light);
-    border-radius: 8px;
-    box-shadow: var(--shadow);
-    overflow: hidden;
-  }
-
-  .legend-panel summary {
-    cursor: pointer;
-    padding: 8px 14px;
-    font-size: 12px;
-    font-weight: 700;
-    color: #0f172a;
-    background: #f8fafc;
-    list-style: none;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    user-select: none;
-  }
-
-  .legend-panel summary::-webkit-details-marker {
-    display: none;
-  }
-
-  .legend-panel summary::after {
-    content: "▾";
-    font-size: 12px;
-    color: #475569;
-  }
-
-  .legend-panel[open] summary {
-    border-bottom: 1px solid var(--border-light);
-  }
-
-  .legend-panel[open] summary::after {
-    content: "▴";
-  }
-
-  .legend-grid {
-    padding: 10px 14px 12px;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: 10px;
-    font-size: 11.5px;
-    line-height: 1.45;
-  }
-
-  .legend-item {
-    border: 1px solid #e2e8f0;
-    border-radius: 6px;
-    padding: 8px 10px;
-    background: #f8fafc;
-  }
-
-  .legend-item.offender { border-left: 4px solid #dc2626; }
-  .legend-item.victim { border-left: 4px solid #0d9488; }
-  .legend-item.internal { border-left: 4px solid #0284c7; }
-  .legend-item.external { border-left: 4px solid #ea580c; }
-  .legend-item.proxy { border-left: 4px solid #64748b; }
-
-  .legend-title {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-weight: 700;
-    margin-bottom: 4px;
-    color: #0f172a;
-  }
-
-  .edit-row-btn {
-    border: 1px solid #cbd5e1;
-    background: #f8fafc;
-    color: #0f172a;
-    border-radius: 4px;
-    padding: 2px 6px;
-    font-size: 11px;
-    cursor: pointer;
-    margin-top: 4px;
-  }
-
-  .edit-row-btn:hover {
-    background: #e0f2fe;
-    border-color: var(--primary);
-    color: var(--primary);
   }
 
   .empty-state {
     text-align: center;
-    padding: 36px 16px;
-    color: var(--text-muted);
+    padding: 40px 16px;
+    color: var(--text-secondary);
     font-size: 13px;
   }
 
-  /* Excel-style Column Filter Popover */
-  .filter-popover {
+  /* Popovers */
+  .popover {
     position: fixed;
     z-index: 1000;
-    width: 260px;
+    width: 265px;
     max-width: calc(100vw - 16px);
-    background: #ffffff;
-    border: 1px solid #64748b;
-    border-radius: 7px;
+    background: var(--surface-elevated);
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
     box-shadow: var(--shadow-lg);
     padding: 10px;
     display: none;
     flex-direction: column;
     gap: 8px;
   }
-
-  .filter-popover.open {
-    display: flex;
-  }
+  .popover.open { display: flex; }
 
   .popover-title {
     font-weight: 700;
     font-size: 12px;
-    color: #0f172a;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
+    color: var(--text);
   }
 
   .popover-search {
     width: 100%;
-    padding: 5px 8px;
+    height: 29px;
+    padding: 0 8px;
     font-size: 12px;
-    border: 1px solid #cbd5e1;
-    border-radius: 4px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface-subtle);
+    color: var(--text);
   }
 
   .popover-quick {
     display: flex;
-    gap: 8px;
-    font-size: 11px;
+    gap: 10px;
+    flex-wrap: wrap;
   }
 
   .link-btn {
-    background: none;
     border: none;
-    color: var(--primary);
-    cursor: pointer;
-    padding: 0;
+    background: none;
+    color: var(--accent);
+    font-family: inherit;
     font-size: 11px;
     font-weight: 600;
+    padding: 0;
+    cursor: pointer;
   }
-
-  .link-btn:hover {
-    text-decoration: underline;
-  }
+  .link-btn:hover { text-decoration: underline; }
 
   .popover-list {
-    max-height: 220px;
+    max-height: 230px;
     overflow-y: auto;
-    border: 1px solid #e2e8f0;
-    border-radius: 4px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
     padding: 4px;
     display: flex;
     flex-direction: column;
@@ -712,81 +830,57 @@
     display: flex;
     align-items: flex-start;
     gap: 6px;
-    padding: 3px 4px;
-    border-radius: 3px;
+    padding: 4px 5px;
+    border-radius: 5px;
     cursor: pointer;
     font-size: 11.5px;
     line-height: 1.3;
   }
+  .popover-item:hover { background: var(--surface-subtle); }
+  .popover-item input[type="checkbox"] { margin-top: 2px; flex-shrink: 0; }
+  .popover-item-label { flex: 1; word-break: break-word; max-height: 3.9em; overflow: hidden; }
+  .popover-item-count { color: var(--text-secondary); font-size: 10.5px; flex-shrink: 0; }
+  .popover-actions { display: flex; justify-content: flex-end; gap: 6px; }
 
-  .popover-item:hover {
-    background: #f1f5f9;
-  }
-
-  .popover-item input[type="checkbox"] {
-    margin-top: 2px;
-    flex-shrink: 0;
-  }
-
-  .popover-item-label {
-    flex: 1;
-    word-break: break-word;
-    max-height: 3.9em;
-    overflow: hidden;
-  }
-
-  .popover-item-count {
-    color: #64748b;
-    font-size: 10.5px;
-    flex-shrink: 0;
-  }
-
-  .popover-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 6px;
-  }
-
-  /* Native Edit Dialog */
-  dialog#editDialog {
-    border: 1px solid #94a3b8;
-    border-radius: 10px;
+  /* Dialogs */
+  dialog {
+    border: 1px solid var(--border-strong);
+    border-radius: 14px;
     padding: 0;
-    width: min(560px, calc(100vw - 24px));
+    width: min(600px, calc(100vw - 24px));
+    background: var(--surface-elevated);
+    color: var(--text);
     box-shadow: var(--shadow-lg);
-    color: var(--text-main);
+  }
+  dialog::backdrop {
+    background: rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(2px);
   }
 
-  dialog#editDialog::backdrop {
-    background: rgba(15, 23, 42, 0.48);
-  }
-
-  .dialog-header {
-    background: var(--eh-header-bg);
-    color: #000000;
-    padding: 12px 16px;
+  .dialog-head {
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--border);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    border-bottom: 1px solid var(--border-strong);
+    gap: 10px;
   }
-
-  .dialog-header h2 {
+  .dialog-head h2 {
     margin: 0;
     font-size: 15px;
     font-weight: 700;
+    letter-spacing: -0.01em;
   }
-
   .dialog-close {
-    background: rgba(255, 255, 255, 0.85);
-    border: 1px solid #1f2937;
-    border-radius: 4px;
     width: 26px;
     height: 26px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-subtle);
+    color: var(--text);
     font-size: 15px;
-    font-weight: 700;
-    cursor: pointer;
     line-height: 1;
+    cursor: pointer;
   }
 
   .dialog-body {
@@ -794,295 +888,324 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
+    max-height: 72vh;
+    overflow-y: auto;
+  }
+
+  .dialog-foot {
+    padding: 11px 16px;
+    border-top: 1px solid var(--border);
+    background: var(--surface-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
   }
 
   .det-summary {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 6px;
-    padding: 9px 12px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 10px 12px;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px 12px;
+    gap: 7px 14px;
     font-size: 12px;
   }
-
-  .det-summary .meta-key {
-    color: var(--text-muted);
-    font-size: 11px;
-    display: block;
-  }
-
-  .det-summary .meta-val {
-    font-weight: 600;
-    word-break: break-word;
-  }
+  .det-summary .k { display: block; font-size: 10.5px; color: var(--text-secondary); }
+  .det-summary .v { font-weight: 600; word-break: break-word; white-space: pre-wrap; }
 
   .form-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px 12px;
   }
-
-  .form-field {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  .form-field.full {
-    grid-column: 1 / -1;
-  }
-
-  .form-field label {
-    font-size: 11.5px;
-    font-weight: 600;
-    color: #334155;
-  }
-
-  .form-field input,
+  .form-field { display: flex; flex-direction: column; gap: 4px; }
+  .form-field.full { grid-column: 1 / -1; }
+  .form-field label { font-size: 11.5px; font-weight: 600; color: var(--text-secondary); }
+  .form-field input[type="text"],
+  .form-field input[type="password"],
+  .form-field input[type="url"],
   .form-field select,
   .form-field textarea {
     font-family: inherit;
     font-size: 12.5px;
-    padding: 6px 9px;
-    border: 1px solid #cbd5e1;
-    border-radius: 5px;
-    color: var(--text-main);
-    background: #ffffff;
+    padding: 7px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface-subtle);
+    color: var(--text);
+  }
+  .form-field input:focus,
+  .form-field select:focus,
+  .form-field textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+  .form-field select:disabled,
+  .form-field input:disabled {
+    opacity: 0.55;
+  }
+  .form-field textarea { min-height: 88px; resize: vertical; line-height: 1.4; }
+  .form-hint { font-size: 11px; color: var(--text-secondary); line-height: 1.4; }
+
+  .check-line {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    color: var(--text);
+    cursor: pointer;
   }
 
-  .form-field input:disabled,
-  .form-field select:disabled {
-    background: #f1f5f9;
-    color: #64748b;
+  .radio-row {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    font-size: 12px;
   }
 
-  .form-field textarea {
-    min-height: 92px;
-    resize: vertical;
+  .settings-tabs {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    gap: 4px;
+    padding: 0 16px;
+    background: var(--surface-subtle);
+  }
+  .tab-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 10px 12px;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+  }
+  .tab-btn.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+  .tab-pane { display: none; flex-direction: column; gap: 12px; }
+  .tab-pane.active { display: flex; }
+
+  .test-result {
+    display: none;
+    padding: 8px 11px;
+    border-radius: 8px;
+    font-size: 12px;
     line-height: 1.4;
   }
-
-  .form-hint {
-    font-size: 11px;
-    color: var(--text-muted);
-  }
-
-  .dialog-footer {
-    padding: 10px 16px;
-    border-top: 1px solid #e2e8f0;
-    background: #f8fafc;
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-  }
+  .test-result.visible { display: block; }
+  .test-result.ok { background: var(--success-bg); color: var(--success); border: 1px solid rgba(22, 128, 61, 0.3); }
+  .test-result.err { background: var(--danger-bg); color: var(--danger); border: 1px solid rgba(220, 38, 38, 0.3); }
 
   /* Toast */
   .toast-wrap {
     position: fixed;
     bottom: 16px;
     right: 16px;
-    z-index: 2000;
+    z-index: 2500;
     display: flex;
     flex-direction: column;
     gap: 6px;
     pointer-events: none;
   }
-
   .toast {
     padding: 9px 14px;
-    border-radius: 6px;
+    border-radius: 9px;
     color: #ffffff;
-    background: #0f172a;
+    background: #1d1d1f;
     font-size: 12px;
     font-weight: 600;
     box-shadow: var(--shadow-lg);
     pointer-events: auto;
   }
+  .toast.success { background: #16803d; }
+  .toast.error { background: #c0262d; }
 
-  .toast.success { background: #15803d; }
-  .toast.error { background: #b91c1c; }
+  @media (max-width: 720px) {
+    .form-grid, .det-summary { grid-template-columns: 1fr; }
+  }
 </style>
 </head>
 <body>
-<div class="app-shell">
+<div class="app">
   <!-- Header -->
   <header class="topbar">
     <div class="brand">
-      <h1>ExtraHop Reveal(x) 360 — Detection Report</h1>
-      <span id="modeBadge" class="mode-badge demo">MEMUAT...</span>
-      <span id="endpointLabel" class="endpoint-label" hidden></span>
+      <div class="brand-mark">EH</div>
+      <div>
+        <h1 class="brand-title" data-i18n="appTitle">ExtraHop Detection Report</h1>
+        <div class="brand-sub">
+          <span id="statusDot" class="pill-dot"></span>
+          <span id="statusLabel">DEMO</span>
+          <span id="endpointLabel" class="mono"></span>
+        </div>
+      </div>
     </div>
-    <div class="topbar-right">
-      <button id="toggleModeBtn" class="btn" type="button" hidden>Switch Mode</button>
-      <button id="exportXlsxBtn" class="btn btn-success" type="button">Export Excel (.xlsx)</button>
-      <button id="exportCsvBtn" class="btn" type="button">Export CSV</button>
+
+    <div class="topbar-controls">
+      <div class="segmented" role="group" aria-label="ExtraHop Mode">
+        <button class="seg-btn" data-mode="360" type="button">Reveal(x) 360</button>
+        <button class="seg-btn" data-mode="enterprise" type="button">Enterprise</button>
+        <button class="seg-btn" data-mode="demo" type="button">Demo</button>
+      </div>
+
+      <div class="segmented" role="group" aria-label="Language">
+        <button class="seg-btn" data-lang="id" type="button">ID</button>
+        <button class="seg-btn" data-lang="en" type="button">EN</button>
+      </div>
+
+      <button id="themeBtn" class="btn" type="button">Dark</button>
+      <button id="settingsBtn" class="btn" type="button" data-i18n="settings">Settings</button>
     </div>
   </header>
 
-  <!-- Banner -->
   <div id="statusBanner" class="banner" role="status"></div>
 
   <!-- Controls -->
-  <section class="controls-bar" aria-label="Filter dan Kontrol Data">
-    <div class="field-group">
-      <label for="timeRangeSelect">Rentang Waktu</label>
-      <select id="timeRangeSelect">
-        <option value="24" selected>Last 24 Hours</option>
-        <option value="168">Last 7 Days</option>
-        <option value="720">Last 30 Days</option>
-        <option value="custom">Custom</option>
-      </select>
-    </div>
-
-    <div id="customRangeGroup" class="custom-range">
-      <div class="field-group">
-        <label for="fromInput">Dari</label>
-        <input id="fromInput" type="datetime-local">
+  <section class="controls">
+    <div class="controls-row">
+      <div class="field">
+        <label for="timeRangeSelect" data-i18n="timeRange">Rentang Waktu</label>
+        <select id="timeRangeSelect">
+          <option value="24" selected>Last 24 Hours</option>
+          <option value="168">Last 7 Days</option>
+          <option value="720">Last 30 Days</option>
+          <option value="custom">Custom</option>
+        </select>
       </div>
-      <div class="field-group">
-        <label for="untilInput">Sampai</label>
-        <input id="untilInput" type="datetime-local">
+
+      <div id="customRangeGroup" class="custom-range">
+        <div class="field">
+          <label for="fromInput" data-i18n="from">Dari</label>
+          <input id="fromInput" type="datetime-local">
+        </div>
+        <div class="field">
+          <label for="untilInput" data-i18n="until">Sampai</label>
+          <input id="untilInput" type="datetime-local">
+        </div>
       </div>
+
+      <div class="field">
+        <label for="riskFilterSelect" data-i18n="riskScore">Risk Score</label>
+        <select id="riskFilterSelect">
+          <option value="">All</option>
+          <option value="80">High (80+)</option>
+          <option value="31">Medium+ (31+)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="scopeFilterSelect" data-i18n="ipScope">IP Scope</label>
+        <select id="scopeFilterSelect">
+          <option value="">All</option>
+          <option value="Internal → External">Internal → External</option>
+          <option value="External → Internal">External → Internal</option>
+          <option value="Internal → Internal">Internal → Internal</option>
+          <option value="External → External">External → External</option>
+          <option value="Internal Only">Internal Only</option>
+          <option value="External Only">External Only</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="limitSelect" data-i18n="maxRows">Maks. Data</label>
+        <select id="limitSelect">
+          <option value="100">100</option>
+          <option value="200" selected>200</option>
+          <option value="500">500</option>
+          <option value="1000">1000</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="globalSearch" data-i18n="search">Pencarian</label>
+        <input id="globalSearch" type="search" placeholder="IP, hostname, detection, notes...">
+      </div>
+
+      <div class="field">
+        <label for="autoRefreshSelect" data-i18n="autoRefresh">Auto-Refresh</label>
+        <select id="autoRefreshSelect">
+          <option value="0">Off</option>
+          <option value="60">1 min</option>
+          <option value="300">5 min</option>
+          <option value="900">15 min</option>
+        </select>
+      </div>
+
+      <span id="countdownPill" class="countdown-pill"></span>
+      <div class="spacer"></div>
     </div>
 
-    <div class="field-group">
-      <label for="riskFilterSelect">Filter Risk Score</label>
-      <select id="riskFilterSelect">
-        <option value="">All</option>
-        <option value="80">High (80+)</option>
-        <option value="31">Medium+ (31+)</option>
-      </select>
-    </div>
-
-    <div class="field-group">
-      <label for="scopeFilterSelect">Filter IP Scope</label>
-      <select id="scopeFilterSelect">
-        <option value="">All</option>
-        <option value="Internal → External">Internal → External</option>
-        <option value="External → Internal">External → Internal</option>
-        <option value="Internal → Internal">Internal → Internal</option>
-        <option value="External → External">External → External</option>
-        <option value="Internal Only">Internal Only</option>
-        <option value="External Only">External Only</option>
-      </select>
-    </div>
-
-    <div class="field-group">
-      <label for="limitSelect">Maks. Data</label>
-      <select id="limitSelect">
-        <option value="100">100</option>
-        <option value="200" selected>200</option>
-        <option value="500">500</option>
-        <option value="1000">1000</option>
-      </select>
-    </div>
-
-    <div class="field-group">
-      <label for="globalSearch">Pencarian Global</label>
-      <input id="globalSearch" type="search" placeholder="Cari IP, hostname, detection, notes...">
-    </div>
-
-    <div class="controls-spacer"></div>
-
-    <button id="refreshBtn" class="btn btn-primary" type="button">Refresh</button>
-    <button id="resetFiltersBtn" class="btn" type="button">Reset Filters</button>
-  </section>
-
-  <!-- KPI Summary -->
-  <section class="kpi-bar" aria-label="Ringkasan Detection">
-    <div class="kpi-card">
-      <span class="kpi-label">Total (Tampil / Semua)</span>
-      <span id="kpiTotal" class="kpi-value">0 / 0</span>
-    </div>
-    <div class="kpi-card high">
-      <span class="kpi-label">High</span>
-      <span id="kpiHigh" class="kpi-value">0</span>
-    </div>
-    <div class="kpi-card medium">
-      <span class="kpi-label">Medium</span>
-      <span id="kpiMedium" class="kpi-value">0</span>
-    </div>
-    <div class="kpi-card low">
-      <span class="kpi-label">Low</span>
-      <span id="kpiLow" class="kpi-value">0</span>
-    </div>
-    <div class="kpi-card open">
-      <span class="kpi-label">Open</span>
-      <span id="kpiOpen" class="kpi-value">0</span>
-    </div>
-    <div class="kpi-card done">
-      <span class="kpi-label">Done</span>
-      <span id="kpiDone" class="kpi-value">0</span>
+    <div class="controls-row">
+      <button id="syncBtn" class="btn btn-primary" type="button" data-i18n="syncLive">Sync ExtraHop</button>
+      <button id="resetFiltersBtn" class="btn" type="button" data-i18n="resetFilters">Reset Filter</button>
+      <button id="columnsBtn" class="btn" type="button" aria-expanded="false" aria-controls="columnsPopover" data-i18n="columns">Kolom (14)</button>
+      <div class="spacer"></div>
+      <button id="copySummaryBtn" class="btn" type="button" data-i18n="copySummary">Copy Ringkasan Shift</button>
+      <button id="copyTsvBtn" class="btn" type="button" data-i18n="copyTsv">Copy Tabel (TSV)</button>
+      <button id="exportXlsxBtn" class="btn btn-success" type="button" data-i18n="exportXlsx">Export Excel (.xlsx)</button>
+      <button id="exportCsvBtn" class="btn" type="button" data-i18n="exportCsv">Export CSV</button>
     </div>
   </section>
 
-  <details class="legend-panel">
-    <summary>Penjelasan Offender vs Victim &amp; Internal vs External (Sesuai Dokumentasi ExtraHop Reveal(x))</summary>
-    <div class="legend-grid">
-      <div class="legend-item offender">
-        <div class="legend-title">
-          <span class="badge sev-high">Offender</span>
-          <span>Pemicu Aktivitas</span>
-        </div>
-        Umumnya participant yang <strong>memulai aktivitas atau vektor serangan</strong> yang memicu detection (mis. brute force, port scan, exploit, data exfiltration). Catatan ExtraHop: pada kasus tertentu seperti C&amp;C, perangkat internal yang terkompromi tetap diklasifikasikan berdasarkan logika ancaman.
-      </div>
-      <div class="legend-item victim">
-        <div class="legend-title">
-          <span class="badge" style="background:#ccfbf1;color:#0f766e;border:1px solid #5eead4;">Victim</span>
-          <span>Target / Terdampak</span>
-        </div>
-        Participant yang menjadi <strong>target</strong> aktivitas atau terdampak risiko keamanan/performa (mis. server tujuan serangan atau endpoint penerima malware). Catatan ExtraHop: beberapa detection hanya memiliki Offender tanpa Victim.
-      </div>
-      <div class="legend-item internal">
-        <div class="legend-title">
-          <span class="loc-pill loc-internal">Internal</span>
-          <code>external: false</code>
-        </div>
-        Endpoint di dalam <strong>jaringan lokal/enterprise</strong> yang dipantau langsung oleh sensor ExtraHop. Umumnya terhubung ke halaman <em>Device Overview</em> dan dipetakan melalui <strong>Network Localities</strong> internal.
-      </div>
-      <div class="legend-item external">
-        <div class="legend-title">
-          <span class="loc-pill loc-external">External</span>
-          <code>external: true</code>
-        </div>
-        Endpoint di <strong>luar jaringan enterprise</strong> (IP publik internet, layanan cloud eksternal, atau penyerang eksternal), umumnya dilacak via alamat IP publik dan referensi Whois/geolocation.
-      </div>
-      <div class="legend-item proxy">
-        <div class="legend-title">
-          <span>Gateway / Load Balancer</span>
-        </div>
-        Jika traffic melewati perangkat perantara (proxy, gateway, atau load balancer), ExtraHop dapat menampilkan perangkat perantara tersebut, namun <strong>origin endpoint</strong> tetap ditetapkan sebagai participant utama.
-      </div>
+  <!-- KPI -->
+  <section class="kpi-bar">
+    <div class="kpi">
+      <div class="kpi-label" data-i18n="kpiTotal">Total (Tampil / Semua)</div>
+      <div id="kpiTotal" class="kpi-value">0 / 0</div>
     </div>
+    <div class="kpi high">
+      <div class="kpi-label">High</div>
+      <div id="kpiHigh" class="kpi-value">0</div>
+    </div>
+    <div class="kpi medium">
+      <div class="kpi-label">Medium</div>
+      <div id="kpiMedium" class="kpi-value">0</div>
+    </div>
+    <div class="kpi low">
+      <div class="kpi-label">Low</div>
+      <div id="kpiLow" class="kpi-value">0</div>
+    </div>
+    <div class="kpi open">
+      <div class="kpi-label">Open</div>
+      <div id="kpiOpen" class="kpi-value">0</div>
+    </div>
+    <div class="kpi done">
+      <div class="kpi-label">Done</div>
+      <div id="kpiDone" class="kpi-value">0</div>
+    </div>
+  </section>
+
+  <!-- ExtraHop Definitions Legend -->
+  <details class="legend">
+    <summary data-i18n="legendSummary">Penjelasan Offender vs Victim &amp; Internal vs External (ExtraHop Reveal(x))</summary>
+    <div class="legend-grid" id="legendGrid"></div>
   </details>
 
+  <!-- Bulk Action Bar -->
+  <div id="bulkBar" class="bulk-bar">
+    <span id="bulkCountLabel">0 dipilih</span>
+    <div style="display:flex;gap:8px;">
+      <button id="bulkEditBtn" class="btn btn-primary btn-sm" type="button" data-i18n="bulkEdit">Bulk Edit</button>
+      <button id="bulkClearBtn" class="btn btn-sm" type="button" data-i18n="clearSelection">Batal Pilih</button>
+    </div>
+  </div>
+
   <div class="meta-line">
-    <span id="fetchedInfo">Siap memuat data...</span>
-    <span>Klik baris mana pun untuk mengedit Ack Status, Status AV, Response Action, atau Notes.</span>
+    <span id="fetchedInfo">-</span>
+    <span data-i18n="tableHint">Klik baris untuk edit · Centang baris untuk Bulk Edit · Klik header untuk sort</span>
   </div>
 
   <!-- Table -->
   <main class="table-card">
     <div class="table-scroll">
       <table class="report-table" id="reportTable">
-        <colgroup>
-          <col style="width: 190px;">
-          <col style="width: 85px;">
-          <col style="width: 155px;">
-          <col style="width: 210px;">
-          <col style="width: 210px;">
-          <col style="width: 115px;">
-          <col style="width: 115px;">
-          <col style="width: 105px;">
-          <col style="width: 340px;">
-          <col style="width: 105px;">
-          <col style="width: 125px;">
-          <col style="width: 105px;">
-          <col style="width: 95px;">
-          <col style="width: 220px;">
-        </colgroup>
+        <colgroup id="tableColgroup"></colgroup>
         <thead id="tableHead"></thead>
         <tbody id="tableBody"></tbody>
       </table>
@@ -1090,33 +1213,46 @@
   </main>
 </div>
 
-<!-- Excel-style Column Filter Popover -->
-<div id="filterPopover" class="filter-popover" role="dialog" aria-label="Filter Kolom">
-  <div class="popover-title">
-    <span id="popoverTitle">Filter</span>
-  </div>
-  <input id="popoverSearch" class="popover-search" type="search" placeholder="Cari nilai...">
+<!-- Column Filter Popover -->
+<div id="filterPopover" class="popover" role="dialog" aria-label="Column Filter">
+  <div class="popover-title" id="popoverTitle">Filter</div>
+  <input id="popoverSearch" class="popover-search" type="search" placeholder="Search...">
   <div class="popover-quick">
-    <button id="popoverSelectAll" class="link-btn" type="button">Select All</button>
-    <button id="popoverClearAll" class="link-btn" type="button">Clear</button>
+    <button id="popoverSelectAll" class="link-btn" type="button" data-i18n="selectAll">Select All</button>
+    <button id="popoverClearAll" class="link-btn" type="button" data-i18n="clear">Clear</button>
   </div>
   <div id="popoverList" class="popover-list"></div>
   <div class="popover-actions">
-    <button id="popoverCancel" class="btn btn-sm" type="button">Cancel</button>
-    <button id="popoverApply" class="btn btn-sm btn-primary" type="button">Apply</button>
+    <button id="popoverCancel" class="btn btn-sm" type="button" data-i18n="cancel">Cancel</button>
+    <button id="popoverApply" class="btn btn-sm btn-primary" type="button" data-i18n="apply">Apply</button>
   </div>
 </div>
 
-<!-- Native Edit Modal -->
-<dialog id="editDialog">
+<!-- Column Visibility Popover -->
+<div id="columnsPopover" class="popover" role="dialog" aria-label="Columns">
+  <div class="popover-title" data-i18n="columnsTitle">Pilih Kolom &amp; Export</div>
+  <div class="popover-quick">
+    <button id="preset11Btn" class="link-btn" type="button" data-i18n="preset11">Preset 11 (Excel Asli)</button>
+    <button id="preset14Btn" class="link-btn" type="button" data-i18n="preset14">Preset 14 (Lengkap)</button>
+  </div>
+  <div id="columnsList" class="popover-list"></div>
+  <div class="popover-actions">
+    <button id="columnsCloseBtn" class="btn btn-sm btn-primary" type="button" data-i18n="done">Selesai</button>
+  </div>
+</div>
+
+<!-- Single Edit Dialog -->
+<dialog id="editDialog" closedby="any">
   <form id="editForm" method="dialog">
-    <div class="dialog-header">
+    <div class="dialog-head">
       <h2 id="editDialogTitle">Edit Detection</h2>
-      <button id="editDialogClose" class="dialog-close" type="button" aria-label="Tutup">&times;</button>
+      <button id="editCloseBtn" class="dialog-close" type="button" aria-label="Close">&times;</button>
     </div>
     <div class="dialog-body">
       <div class="det-summary" id="editSummary"></div>
-
+      <div id="editConsoleWrap" style="display:none;">
+        <a id="editConsoleLink" class="mini-link" target="_blank" rel="noopener noreferrer">Open in ExtraHop Console ↗</a>
+      </div>
       <div class="form-grid">
         <div class="form-field">
           <label for="editAckStatus">Ack Status</label>
@@ -1127,9 +1263,8 @@
             <option value="Done">Done</option>
           </select>
         </div>
-
         <div class="form-field">
-          <label for="editResolution">Resolution (Khusus Done)</label>
+          <label for="editResolution" data-i18n="resolutionLabel">Resolution (Khusus Done)</label>
           <select id="editResolution">
             <option value="">(Kosong)</option>
             <option value="action_taken">Action Taken</option>
@@ -1139,52 +1274,225 @@
             <option value="false_positive">False Positive</option>
           </select>
         </div>
-
         <div class="form-field">
           <label for="editChecker">Checker / Assignee</label>
-          <input id="editChecker" type="text" placeholder="mis. Extrahop atau SOC-L1">
+          <input id="editChecker" type="text" placeholder="Extrahop / SOC-L1">
         </div>
-
         <div class="form-field">
           <label for="editStatusAv">Status AV</label>
-          <input id="editStatusAv" type="text" list="statusAvList" placeholder="mis. BYOD, Installed">
-          <datalist id="statusAvList">
-            <option value="BYOD"></option>
-            <option value="Installed"></option>
-            <option value="Not Installed"></option>
-            <option value="Managed"></option>
-            <option value="Unmanaged"></option>
-          </datalist>
+          <input id="editStatusAv" type="text" list="statusAvList" placeholder="BYOD, Installed, Managed">
         </div>
-
         <div class="form-field full">
           <label for="editResponseAction">Response Action</label>
-          <input id="editResponseAction" type="text" list="responseActionList" placeholder="mis. Manual, Firewall Blocked">
-          <datalist id="responseActionList">
-            <option value="Manual"></option>
-            <option value="Auto-Blocked"></option>
-            <option value="Firewall Blocked"></option>
-            <option value="Isolated"></option>
-            <option value="Monitoring"></option>
-          </datalist>
+          <input id="editResponseAction" type="text" list="responseActionList" placeholder="Manual, Firewall Blocked">
         </div>
-
         <div class="form-field full">
           <label for="editNotes">Notes</label>
-          <textarea id="editNotes" placeholder="Tambahkan catatan investigasi..."></textarea>
-          <span class="form-hint">
-            Status AV &amp; Response Action disimpan ke ExtraHop Detection Notes dalam format header
-            <code>[Status AV: ...]</code> dan <code>[Response Action: ...]</code>.
+          <textarea id="editNotes"></textarea>
+          <span class="form-hint" data-i18n="noteHint">
+            Status AV &amp; Response Action disimpan sebagai header [Status AV: ...] dan [Response Action: ...] di ExtraHop Detection Notes.
           </span>
         </div>
       </div>
     </div>
-    <div class="dialog-footer">
-      <button id="editCancelBtn" class="btn" type="button">Cancel</button>
-      <button id="editSaveBtn" class="btn btn-primary" type="submit">Simpan ke ExtraHop</button>
+    <div class="dialog-foot">
+      <button id="editCancelBtn" class="btn" type="button" data-i18n="cancel">Cancel</button>
+      <button id="editSaveBtn" class="btn btn-primary" type="submit" data-i18n="save">Simpan</button>
     </div>
   </form>
 </dialog>
+
+<!-- Bulk Edit Dialog -->
+<dialog id="bulkDialog" closedby="any">
+  <form id="bulkForm" method="dialog">
+    <div class="dialog-head">
+      <h2 id="bulkDialogTitle">Bulk Edit</h2>
+      <button id="bulkCloseBtn" class="dialog-close" type="button" aria-label="Close">&times;</button>
+    </div>
+    <div class="dialog-body">
+      <div class="form-hint" data-i18n="bulkHint">
+        Field yang dikosongkan tidak akan menimpa data lama pada setiap detection terpilih.
+      </div>
+      <div class="form-grid">
+        <div class="form-field">
+          <label for="bulkAckStatus">Ack Status</label>
+          <select id="bulkAckStatus">
+            <option value="" data-i18n="keepExisting">(Jangan ubah)</option>
+            <option value="Open">Open</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Acknowledged">Acknowledged</option>
+            <option value="Done">Done</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="bulkResolution" data-i18n="resolutionLabel">Resolution (Khusus Done)</label>
+          <select id="bulkResolution" disabled>
+            <option value="" data-i18n="keepExisting">(Jangan ubah)</option>
+            <option value="action_taken">Action Taken</option>
+            <option value="no_action_taken">No Action Taken</option>
+            <option value="malicious_true_positive">Malicious True Positive</option>
+            <option value="benign_true_positive">Benign True Positive</option>
+            <option value="false_positive">False Positive</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="bulkChecker">Checker / Assignee</label>
+          <input id="bulkChecker" type="text" data-i18n-placeholder="keepPlaceholder" placeholder="Kosong = jangan ubah">
+        </div>
+        <div class="form-field">
+          <label for="bulkStatusAv">Status AV</label>
+          <input id="bulkStatusAv" type="text" list="statusAvList" data-i18n-placeholder="keepPlaceholder" placeholder="Kosong = jangan ubah">
+        </div>
+        <div class="form-field full">
+          <label for="bulkResponseAction">Response Action</label>
+          <input id="bulkResponseAction" type="text" list="responseActionList" data-i18n-placeholder="keepPlaceholder" placeholder="Kosong = jangan ubah">
+        </div>
+        <div class="form-field full">
+          <label for="bulkNotes">Notes</label>
+          <div class="radio-row">
+            <label><input type="radio" name="bulkNoteMode" value="append" checked> <span data-i18n="noteAppend">Append (tambah di bawah)</span></label>
+            <label><input type="radio" name="bulkNoteMode" value="replace"> <span data-i18n="noteReplace">Replace (timpa)</span></label>
+          </div>
+          <textarea id="bulkNotes" data-i18n-placeholder="keepPlaceholder" placeholder="Kosong = jangan ubah"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="dialog-foot">
+      <button id="bulkCancelBtn" class="btn" type="button" data-i18n="cancel">Cancel</button>
+      <button id="bulkSaveBtn" class="btn btn-primary" type="submit" data-i18n="applyBulk">Terapkan ke Semua</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Settings Dialog (Dual Profiles: 360 + Enterprise + SQLite Cache) -->
+<dialog id="settingsDialog" closedby="any">
+  <div class="dialog-head">
+    <h2 data-i18n="settingsTitle">Pengaturan Koneksi ExtraHop</h2>
+    <button id="settingsCloseBtn" class="dialog-close" type="button" aria-label="Close">&times;</button>
+  </div>
+  <div class="settings-tabs" role="tablist" aria-label="Settings Tabs">
+    <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="tabPane360" data-tab="360" type="button">Reveal(x) 360</button>
+    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tabPaneEnterprise" data-tab="enterprise" type="button">Reveal(x) Enterprise</button>
+    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tabPaneDb" data-tab="db" type="button" data-i18n="tabDatabase">Database &amp; Cache</button>
+  </div>
+  <div class="dialog-body">
+    <!-- 360 Tab -->
+    <div class="tab-pane active" id="tabPane360">
+      <div class="form-hint" data-i18n="hint360">
+        Gunakan API Endpoint, Client ID, dan Client Secret (OAuth2) dari ExtraHop Reveal(x) 360. Disimpan lokal di SQLite (tidak perlu edit .env).
+      </div>
+      <div class="form-grid">
+        <div class="form-field full">
+          <label for="s360Endpoint">API Endpoint</label>
+          <input id="s360Endpoint" type="url" placeholder="https://tenant.api.cloud.extrahop.com">
+        </div>
+        <div class="form-field">
+          <label for="s360ClientId">Client ID</label>
+          <input id="s360ClientId" type="text" autocomplete="off">
+        </div>
+        <div class="form-field">
+          <label for="s360ClientSecret">Client Secret</label>
+          <input id="s360ClientSecret" type="password" autocomplete="new-password">
+        </div>
+        <div class="form-field full">
+          <label for="s360ConsoleUrl" data-i18n="consoleUrlOptional">Console URL (Opsional)</label>
+          <input id="s360ConsoleUrl" type="url" placeholder="https://tenant.cloud.extrahop.com">
+        </div>
+        <div class="form-field">
+          <label for="s360Checker">Default Checker</label>
+          <input id="s360Checker" type="text" placeholder="Extrahop">
+        </div>
+        <div class="form-field" style="justify-content:flex-end;">
+          <label class="check-line">
+            <input id="s360VerifySsl" type="checkbox" checked>
+            <span data-i18n="verifySsl">Verifikasi Sertifikat SSL</span>
+          </label>
+        </div>
+      </div>
+      <div id="testResult360" class="test-result"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <button id="test360Btn" class="btn" type="button" data-i18n="testConn">Test Connection</button>
+        <button id="save360Btn" class="btn btn-primary" type="button" data-i18n="saveProfile">Simpan Profil 360</button>
+      </div>
+    </div>
+
+    <!-- Enterprise Tab -->
+    <div class="tab-pane" id="tabPaneEnterprise">
+      <div class="form-hint" data-i18n="hintEnt">
+        Gunakan URL appliance/console on-prem dan API Key dari ExtraHop Reveal(x) Enterprise. Nonaktifkan verifikasi SSL jika memakai sertifikat self-signed.
+      </div>
+      <div class="form-grid">
+        <div class="form-field full">
+          <label for="sEntEndpoint">Enterprise Endpoint</label>
+          <input id="sEntEndpoint" type="url" placeholder="https://extrahop.internal">
+        </div>
+        <div class="form-field full">
+          <label for="sEntApiKey">API Key</label>
+          <input id="sEntApiKey" type="password" autocomplete="new-password">
+        </div>
+        <div class="form-field full">
+          <label for="sEntConsoleUrl" data-i18n="consoleUrlOptional">Console URL (Opsional)</label>
+          <input id="sEntConsoleUrl" type="url" placeholder="https://extrahop.internal">
+        </div>
+        <div class="form-field">
+          <label for="sEntChecker">Default Checker</label>
+          <input id="sEntChecker" type="text" placeholder="Extrahop">
+        </div>
+        <div class="form-field" style="justify-content:flex-end;">
+          <label class="check-line">
+            <input id="sEntVerifySsl" type="checkbox">
+            <span data-i18n="verifySsl">Verifikasi Sertifikat SSL</span>
+          </label>
+        </div>
+      </div>
+      <div id="testResultEnt" class="test-result"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <button id="testEntBtn" class="btn" type="button" data-i18n="testConn">Test Connection</button>
+        <button id="saveEntBtn" class="btn btn-primary" type="button" data-i18n="saveProfileEnt">Simpan Profil Enterprise</button>
+      </div>
+    </div>
+
+    <!-- DB Tab -->
+    <div class="tab-pane" id="tabPaneDb">
+      <div class="det-summary">
+        <div>
+          <span class="k">SQLite Database</span>
+          <span class="v mono" id="dbPathLabel">-</span>
+        </div>
+        <div>
+          <span class="k" data-i18n="storedRecords">Jumlah Data Tersimpan</span>
+          <span class="v" id="dbCountsLabel">-</span>
+        </div>
+      </div>
+      <div class="form-hint" data-i18n="dbHint">
+        Data deteksi dan profil koneksi disimpan otomatis di SQLite sehingga tidak hilang saat server di-restart.
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button id="clear360CacheBtn" class="btn btn-danger btn-sm" type="button" data-i18n="clear360Cache">Hapus Cache 360</button>
+        <button id="clearEntCacheBtn" class="btn btn-danger btn-sm" type="button" data-i18n="clearEntCache">Hapus Cache Enterprise</button>
+        <button id="resetDemoBtn" class="btn btn-sm" type="button" data-i18n="resetDemo">Reset Data Demo</button>
+      </div>
+    </div>
+  </div>
+  <div class="dialog-foot">
+    <button id="settingsDoneBtn" class="btn btn-primary" type="button" data-i18n="done">Selesai</button>
+  </div>
+</dialog>
+
+<datalist id="statusAvList">
+  <option value="BYOD"></option>
+  <option value="Installed"></option>
+  <option value="Not Installed"></option>
+  <option value="Managed"></option>
+  <option value="Unmanaged"></option>
+</datalist>
+<datalist id="responseActionList">
+  <option value="Manual"></option>
+  <option value="Auto-Blocked"></option>
+  <option value="Firewall Blocked"></option>
+  <option value="Isolated"></option>
+  <option value="Monitoring"></option>
+</datalist>
 
 <div id="toastWrap" class="toast-wrap" aria-live="polite"></div>
 
@@ -1192,117 +1500,557 @@
 (() => {
   "use strict";
 
-  const COLUMNS = [
-    { key: "description_category", label: "Description/Category", align: "left" },
-    { key: "severity", label: "Severity", align: "center", badge: "severity" },
-    { key: "ip_scope", label: "IP Scope", align: "center", badge: "scope" },
-    { key: "offender_display", label: "Offender", align: "left", participants: "offenders", role: "offender" },
-    { key: "victim_display", label: "Victim", align: "left", participants: "victims", role: "victim" },
-    { key: "ip_hostname", label: "IP/Hostname", align: "left" },
-    { key: "subnet", label: "Subnet", align: "center" },
-    { key: "device_type", label: "Device Type", align: "center" },
-    { key: "check_status", label: "Check Status", align: "left", preWrap: true },
-    { key: "status_av", label: "Status AV", align: "center" },
-    { key: "response_action", label: "Response Action", align: "center" },
-    { key: "ack_status", label: "Ack Status", align: "center", badge: "ack" },
-    { key: "checker", label: "Checker", align: "center" },
-    { key: "notes", label: "Notes", align: "left", preWrap: true },
+  // Canonical 14 columns (headers remain standard English per user preference)
+  const ALL_COLUMNS = [
+    { key: "description_category", label: "Description/Category", align: "left", width: 195 },
+    { key: "severity", label: "Severity", align: "center", width: 88, badge: "severity" },
+    { key: "ip_scope", label: "IP Scope", align: "center", width: 152, badge: "scope" },
+    { key: "offender_display", label: "Offender", align: "left", width: 205, participants: "offenders", role: "offender" },
+    { key: "victim_display", label: "Victim", align: "left", width: 205, participants: "victims", role: "victim" },
+    { key: "ip_hostname", label: "IP/Hostname", align: "left", width: 118 },
+    { key: "subnet", label: "Subnet", align: "center", width: 118 },
+    { key: "device_type", label: "Device Type", align: "center", width: 104 },
+    { key: "check_status", label: "Check Status", align: "left", width: 330, preWrap: true },
+    { key: "status_av", label: "Status AV", align: "center", width: 105 },
+    { key: "response_action", label: "Response Action", align: "center", width: 126 },
+    { key: "ack_status", label: "Ack Status", align: "center", width: 108, badge: "ack" },
+    { key: "checker", label: "Checker", align: "center", width: 96 },
+    { key: "notes", label: "Notes", align: "left", width: 220, preWrap: true },
   ];
 
-  const state = {
-    configured: false,
-    endpoint: "",
-    mode: "demo",       // "live" | "demo"
-    forceDemo: false,
-    rows: [],
-    filteredRows: [],
-    columnFilters: {},  // { colKey: Set<string> }
-    activePopoverCol: null,
-    editingRow: null,
-    loading: false,
+  const PRESET_11 = [
+    "description_category", "severity", "ip_hostname", "subnet", "device_type",
+    "check_status", "status_av", "response_action", "ack_status", "checker", "notes",
+  ];
+  const PRESET_14 = ALL_COLUMNS.map((c) => c.key);
+
+  const I18N = {
+    id: {
+      appTitle: "ExtraHop Detection Report",
+      settings: "Settings",
+      timeRange: "Rentang Waktu",
+      from: "Dari",
+      until: "Sampai",
+      riskScore: "Risk Score",
+      ipScope: "IP Scope",
+      maxRows: "Maks. Data",
+      search: "Pencarian",
+      autoRefresh: "Auto-Refresh",
+      syncLive: "Sync ExtraHop",
+      refreshDemo: "Muat Ulang DB",
+      resetFilters: "Reset Filter",
+      columns: "Kolom",
+      copySummary: "Copy Ringkasan Shift",
+      copyTsv: "Copy Tabel (TSV)",
+      exportXlsx: "Export Excel (.xlsx)",
+      exportCsv: "Export CSV",
+      kpiTotal: "Total (Tampil / Semua)",
+      legendSummary: "Penjelasan Offender vs Victim & Internal vs External (ExtraHop Reveal(x))",
+      tableHint: "Klik baris untuk edit · Centang baris untuk Bulk Edit · Klik header untuk sort",
+      bulkEdit: "Bulk Edit",
+      clearSelection: "Batal Pilih",
+      selectAll: "Select All",
+      clear: "Clear",
+      cancel: "Batal",
+      apply: "Terapkan",
+      done: "Selesai",
+      save: "Simpan",
+      columnsTitle: "Pilih Kolom & Export",
+      preset11: "Preset 11 (Excel Asli)",
+      preset14: "Preset 14 (Lengkap)",
+      resolutionLabel: "Resolution (Khusus Done)",
+      noteHint: "Status AV & Response Action disimpan sebagai header [Status AV: ...] dan [Response Action: ...] di ExtraHop Detection Notes.",
+      bulkHint: "Field yang dikosongkan tidak akan menimpa data lama pada setiap detection terpilih.",
+      keepExisting: "(Jangan ubah)",
+      keepPlaceholder: "Kosong = jangan ubah",
+      noteAppend: "Append (tambah di bawah)",
+      noteReplace: "Replace (timpa)",
+      applyBulk: "Terapkan ke Semua",
+      settingsTitle: "Pengaturan Koneksi ExtraHop",
+      tabDatabase: "Database & Cache",
+      hint360: "Gunakan API Endpoint, Client ID, dan Client Secret (OAuth2) dari ExtraHop Reveal(x) 360. Disimpan lokal di SQLite (tidak perlu edit .env).",
+      hintEnt: "Gunakan URL appliance/console on-prem dan API Key dari ExtraHop Reveal(x) Enterprise. Nonaktifkan verifikasi SSL jika memakai sertifikat self-signed.",
+      consoleUrlOptional: "Console URL (Opsional)",
+      verifySsl: "Verifikasi Sertifikat SSL",
+      testConn: "Test Connection",
+      saveProfile: "Simpan Profil 360",
+      saveProfileEnt: "Simpan Profil Enterprise",
+      storedRecords: "Jumlah Data Tersimpan",
+      dbHint: "Data deteksi dan profil koneksi disimpan otomatis di SQLite sehingga tidak hilang saat server di-restart.",
+      clear360Cache: "Hapus Cache 360",
+      clearEntCache: "Hapus Cache Enterprise",
+      resetDemo: "Reset Data Demo",
+      selectedCount: (n) => `${n} dipilih`,
+      noRows: "Tidak ada detection yang cocok dengan filter saat ini.",
+      loading: "Memuat data...",
+      sourceCache: "Cache DB lokal",
+      sourceLive: "Live ExtraHop API",
+      sourceDb: "SQLite Demo",
+      lastSync: "Sync terakhir",
+      shiftHeader: (mode, total) => `*Ringkasan Shift SOC — ExtraHop (${mode.toUpperCase()})*`,
+      shiftTotal: (t, h, m, l, o, d) => `Total: ${t} | High: ${h} | Medium: ${m} | Low: ${l} | Open: ${o} | Done: ${d}`,
+      shiftScopes: "Distribusi IP Scope:",
+      shiftTopOffenders: "Top Offender:",
+      copiedSummary: "Ringkasan shift disalin ke clipboard.",
+      copiedTsv: (n) => `${n} baris (TSV) disalin — siap Ctrl+V ke Excel.`,
+      savedToast: (id) => `Detection #${id} tersimpan.`,
+      bulkResult: (ok, fail) => `Bulk edit selesai: ${ok} berhasil${fail ? `, ${fail} gagal` : ""}.`,
+      profileSaved: (m) => `Profil ${m.toUpperCase()} tersimpan di SQLite.`,
+      secretSavedPh: "•••••••• (tersimpan — kosongkan jika tidak diubah)",
+      legendCards: [
+        { cls: "offender", badge: "sev-high", title: "Offender", sub: "Pemicu", text: "Participant yang memulai aktivitas atau vektor serangan (brute force, scan, exploit, exfiltration). Pada kasus C&C, perangkat internal terkompromi tetap diklasifikasikan berdasarkan logika ancaman ExtraHop." },
+        { cls: "victim", badge: "loc-internal", title: "Victim", sub: "Target", text: "Participant yang menjadi target atau terdampak risiko keamanan/performa. Beberapa detection hanya memiliki Offender tanpa Victim (-)." },
+        { cls: "internal", badge: "loc-internal", title: "Internal", sub: "external: false", text: "Endpoint di dalam jaringan enterprise yang dipantau sensor ExtraHop, dipetakan lewat Device Overview & Network Localities internal." },
+        { cls: "external", badge: "loc-external", title: "External", sub: "external: true", text: "Endpoint di luar jaringan enterprise (IP publik internet, cloud eksternal, penyerang luar), dilacak via IP publik & Whois/geolocation." },
+        { cls: "proxy", badge: "", title: "Gateway / Load Balancer", sub: "", text: "Jika traffic melewati proxy/gateway/load balancer, origin endpoint tetap ditetapkan sebagai participant utama oleh ExtraHop." },
+      ],
+    },
+    en: {
+      appTitle: "ExtraHop Detection Report",
+      settings: "Settings",
+      timeRange: "Time Range",
+      from: "From",
+      until: "Until",
+      riskScore: "Risk Score",
+      ipScope: "IP Scope",
+      maxRows: "Max Rows",
+      search: "Search",
+      autoRefresh: "Auto-Refresh",
+      syncLive: "Sync ExtraHop",
+      refreshDemo: "Reload DB",
+      resetFilters: "Reset Filters",
+      columns: "Columns",
+      copySummary: "Copy Shift Summary",
+      copyTsv: "Copy Table (TSV)",
+      exportXlsx: "Export Excel (.xlsx)",
+      exportCsv: "Export CSV",
+      kpiTotal: "Total (Shown / All)",
+      legendSummary: "Offender vs Victim & Internal vs External Reference (ExtraHop Reveal(x))",
+      tableHint: "Click row to edit · Checkboxes for Bulk Edit · Click column title to sort",
+      bulkEdit: "Bulk Edit",
+      clearSelection: "Clear Selection",
+      selectAll: "Select All",
+      clear: "Clear",
+      cancel: "Cancel",
+      apply: "Apply",
+      done: "Done",
+      save: "Save",
+      columnsTitle: "Visible Columns & Export",
+      preset11: "Preset 11 (Original Excel)",
+      preset14: "Preset 14 (Full)",
+      resolutionLabel: "Resolution (Done Only)",
+      noteHint: "Status AV & Response Action are stored as [Status AV: ...] and [Response Action: ...] header lines in ExtraHop Detection Notes.",
+      bulkHint: "Blank fields will not overwrite existing values on selected detections.",
+      keepExisting: "(Keep existing)",
+      keepPlaceholder: "Blank = keep existing",
+      noteAppend: "Append (below existing)",
+      noteReplace: "Replace",
+      applyBulk: "Apply to Selected",
+      settingsTitle: "ExtraHop Connection Settings",
+      tabDatabase: "Database & Cache",
+      hint360: "Enter API Endpoint, Client ID, and Client Secret (OAuth2) from ExtraHop Reveal(x) 360. Saved locally in SQLite (no .env edit required).",
+      hintEnt: "Enter on-prem appliance/console URL and API Key from ExtraHop Reveal(x) Enterprise. Uncheck Verify SSL for self-signed certificates.",
+      consoleUrlOptional: "Console URL (Optional)",
+      verifySsl: "Verify SSL Certificate",
+      testConn: "Test Connection",
+      saveProfile: "Save 360 Profile",
+      saveProfileEnt: "Save Enterprise Profile",
+      storedRecords: "Stored Records",
+      dbHint: "Detections and connection profiles are stored in SQLite so data persists across server restarts.",
+      clear360Cache: "Clear 360 Cache",
+      clearEntCache: "Clear Enterprise Cache",
+      resetDemo: "Reset Demo Data",
+      selectedCount: (n) => `${n} selected`,
+      noRows: "No detections match the current filters.",
+      loading: "Loading data...",
+      sourceCache: "Local SQLite Cache",
+      sourceLive: "Live ExtraHop API",
+      sourceDb: "SQLite Demo",
+      lastSync: "Last sync",
+      shiftHeader: (mode, total) => `*SOC Shift Summary — ExtraHop (${mode.toUpperCase()})*`,
+      shiftTotal: (t, h, m, l, o, d) => `Total: ${t} | High: ${h} | Medium: ${m} | Low: ${l} | Open: ${o} | Done: ${d}`,
+      shiftScopes: "IP Scope Breakdown:",
+      shiftTopOffenders: "Top Offenders:",
+      copiedSummary: "Shift summary copied to clipboard.",
+      copiedTsv: (n) => `${n} rows (TSV) copied — ready to paste into Excel.`,
+      savedToast: (id) => `Detection #${id} saved.`,
+      bulkResult: (ok, fail) => `Bulk edit complete: ${ok} updated${fail ? `, ${fail} failed` : ""}.`,
+      profileSaved: (m) => `${m.toUpperCase()} profile saved to SQLite.`,
+      secretSavedPh: "•••••••• (saved — leave blank to keep)",
+      legendCards: [
+        { cls: "offender", badge: "sev-high", title: "Offender", sub: "Initiator", text: "The participant that initiated the activity or attack vector (brute force, scan, exploit, exfiltration). In C&C scenarios, a compromised internal device is still classified per ExtraHop threat logic." },
+        { cls: "victim", badge: "loc-internal", title: "Victim", sub: "Target", text: "The participant targeted or impacted by the security or performance risk. Some detections only contain an Offender with no Victim (-)." },
+        { cls: "internal", badge: "loc-internal", title: "Internal", sub: "external: false", text: "Endpoint inside your enterprise network monitored by ExtraHop sensors, mapped to Device Overview and internal Network Localities." },
+        { cls: "external", badge: "loc-external", title: "External", sub: "external: true", text: "Endpoint outside your enterprise network (public internet IP, cloud service, external attacker), tracked via public IP and Whois/geolocation." },
+        { cls: "proxy", badge: "", title: "Gateway / Load Balancer", sub: "", text: "When traffic passes through a proxy, gateway, or load balancer, ExtraHop treats the origin endpoint as the primary participant." },
+      ],
+    },
   };
 
-  // Element references
-  const modeBadge = document.getElementById("modeBadge");
-  const endpointLabel = document.getElementById("endpointLabel");
-  const toggleModeBtn = document.getElementById("toggleModeBtn");
-  const exportXlsxBtn = document.getElementById("exportXlsxBtn");
-  const exportCsvBtn = document.getElementById("exportCsvBtn");
-  const statusBanner = document.getElementById("statusBanner");
+  // Persistent client state
+  const state = {
+    lang: localStorage.getItem("eh_lang") === "en" ? "en" : "id",
+    theme: (() => {
+      const saved = localStorage.getItem("eh_theme");
+      if (saved === "dark" || saved === "light") return saved;
+      return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    })(),
+    visibleCols: (() => {
+      try {
+        const saved = JSON.parse(localStorage.getItem("eh_cols") || "null");
+        if (Array.isArray(saved) && saved.length) {
+          const valid = saved.filter((k) => PRESET_14.includes(k));
+          if (valid.length) return valid;
+        }
+      } catch (_err) {
+        // Corrupt localStorage JSON falls back to full 14-column preset.
+        localStorage.removeItem("eh_cols");
+      }
+      return [...PRESET_14];
+    })(),
+    activeMode: "demo",
+    profiles: {},
+    dbPath: "",
+    dbCounts: {},
+    rows: [],
+    filteredRows: [],
+    selectedIds: new Set(),
+    columnFilters: {},
+    sortKey: null,
+    sortDir: null, // "asc" | "desc" | null
+    activePopoverCol: null,
+    editingRow: null,
+    sourceLabel: "db",
+    fetchedAt: "",
+    loading: false,
+    autoRefreshSec: 0,
+    countdownSec: 0,
+    timerHandle: null,
+  };
 
-  const timeRangeSelect = document.getElementById("timeRangeSelect");
-  const customRangeGroup = document.getElementById("customRangeGroup");
-  const fromInput = document.getElementById("fromInput");
-  const untilInput = document.getElementById("untilInput");
-  const riskFilterSelect = document.getElementById("riskFilterSelect");
-  const scopeFilterSelect = document.getElementById("scopeFilterSelect");
-  const limitSelect = document.getElementById("limitSelect");
-  const globalSearch = document.getElementById("globalSearch");
-  const refreshBtn = document.getElementById("refreshBtn");
-  const resetFiltersBtn = document.getElementById("resetFiltersBtn");
+  const t = () => I18N[state.lang];
+  const $ = (id) => document.getElementById(id);
 
-  const kpiTotal = document.getElementById("kpiTotal");
-  const kpiHigh = document.getElementById("kpiHigh");
-  const kpiMedium = document.getElementById("kpiMedium");
-  const kpiLow = document.getElementById("kpiLow");
-  const kpiOpen = document.getElementById("kpiOpen");
-  const kpiDone = document.getElementById("kpiDone");
-  const fetchedInfo = document.getElementById("fetchedInfo");
-
-  const tableHead = document.getElementById("tableHead");
-  const tableBody = document.getElementById("tableBody");
-
-  const filterPopover = document.getElementById("filterPopover");
-  const popoverTitle = document.getElementById("popoverTitle");
-  const popoverSearch = document.getElementById("popoverSearch");
-  const popoverSelectAll = document.getElementById("popoverSelectAll");
-  const popoverClearAll = document.getElementById("popoverClearAll");
-  const popoverList = document.getElementById("popoverList");
-  const popoverCancel = document.getElementById("popoverCancel");
-  const popoverApply = document.getElementById("popoverApply");
-
-  const editDialog = document.getElementById("editDialog");
-  const editForm = document.getElementById("editForm");
-  const editDialogTitle = document.getElementById("editDialogTitle");
-  const editDialogClose = document.getElementById("editDialogClose");
-  const editCancelBtn = document.getElementById("editCancelBtn");
-  const editSaveBtn = document.getElementById("editSaveBtn");
-  const editSummary = document.getElementById("editSummary");
-  const editAckStatus = document.getElementById("editAckStatus");
-  const editResolution = document.getElementById("editResolution");
-  const editChecker = document.getElementById("editChecker");
-  const editStatusAv = document.getElementById("editStatusAv");
-  const editResponseAction = document.getElementById("editResponseAction");
-  const editNotes = document.getElementById("editNotes");
-  const toastWrap = document.getElementById("toastWrap");
-
-  function showToast(message, type = "info") {
+  function showToast(msg, type = "info") {
     const el = document.createElement("div");
     el.className = `toast ${type}`;
-    el.textContent = message;
-    toastWrap.appendChild(el);
-    window.setTimeout(() => {
-      el.remove();
-    }, 3400);
+    el.textContent = msg;
+    $("toastWrap").appendChild(el);
+    window.setTimeout(() => el.remove(), 3400);
   }
 
-  function showBanner(message, isError = false) {
-    if (!message) {
-      statusBanner.textContent = "";
-      statusBanner.classList.remove("visible", "error");
+  function showBanner(msg, isError = false) {
+    const b = $("statusBanner");
+    if (!msg) {
+      b.textContent = "";
+      b.classList.remove("visible", "error");
       return;
     }
-    statusBanner.textContent = message;
-    statusBanner.classList.add("visible");
-    statusBanner.classList.toggle("error", Boolean(isError));
+    b.textContent = msg;
+    b.classList.add("visible");
+    b.classList.toggle("error", Boolean(isError));
+  }
+
+  function applyTheme() {
+    document.documentElement.setAttribute("data-theme", state.theme);
+    $("themeBtn").textContent = state.theme === "dark" ? "Light" : "Dark";
+  }
+
+  function applyLanguage() {
+    const dict = t();
+    document.documentElement.lang = state.lang;
+    document.querySelectorAll("[data-lang]").forEach((btn) => {
+      const isActive = btn.dataset.lang === state.lang;
+      btn.classList.toggle("active", isActive);
+      btn.setAttribute("aria-pressed", String(isActive));
+    });
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      const k = el.dataset.i18n;
+      if (typeof dict[k] === "string") el.textContent = dict[k];
+    });
+    document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+      const k = el.dataset.i18nPlaceholder;
+      if (typeof dict[k] === "string") el.placeholder = dict[k];
+    });
+    $("syncBtn").textContent = state.activeMode === "demo" ? dict.refreshDemo : dict.syncLive;
+    $("columnsBtn").textContent = `${dict.columns} (${state.visibleCols.length})`;
+    $("bulkCountLabel").textContent = dict.selectedCount(state.selectedIds.size);
+
+    // Render Legend cards safely
+    const grid = $("legendGrid");
+    grid.textContent = "";
+    for (const card of dict.legendCards) {
+      const div = document.createElement("div");
+      div.className = `legend-card ${card.cls}`;
+      const head = document.createElement("div");
+      head.className = "legend-head";
+      if (card.badge) {
+        const b = document.createElement("span");
+        b.className = card.cls === "internal" || card.cls === "external" ? `loc-pill ${card.badge}` : `badge ${card.badge}`;
+        if (card.cls === "victim") {
+          b.style.background = "var(--teal-bg)";
+          b.style.color = "var(--teal)";
+        }
+        b.textContent = card.title;
+        head.appendChild(b);
+      } else {
+        const s = document.createElement("span");
+        s.textContent = card.title;
+        head.appendChild(s);
+      }
+      if (card.sub) {
+        const sub = document.createElement("span");
+        sub.style.fontWeight = "500";
+        sub.style.fontSize = "10.5px";
+        sub.style.color = "var(--text-secondary)";
+        sub.textContent = card.sub;
+        head.appendChild(sub);
+      }
+      const p = document.createElement("div");
+      p.textContent = card.text;
+      div.appendChild(head);
+      div.appendChild(p);
+      grid.appendChild(div);
+    }
+
+    updateFetchedLine();
+  }
+
+  function updateModeHeader() {
+    document.querySelectorAll("[data-mode]").forEach((btn) => {
+      const isActive = btn.dataset.mode === state.activeMode;
+      btn.classList.toggle("active", isActive);
+      btn.setAttribute("aria-pressed", String(isActive));
+    });
+    const dot = $("statusDot");
+    const label = $("statusLabel");
+    const ep = $("endpointLabel");
+    if (state.activeMode === "demo") {
+      dot.className = "pill-dot";
+      label.textContent = "DEMO";
+      ep.textContent = "";
+    } else {
+      const prof = state.profiles[state.activeMode] || {};
+      dot.className = prof.configured ? "pill-dot live" : "pill-dot off";
+      label.textContent = state.activeMode === "360" ? "REVEAL(X) 360" : "ENTERPRISE";
+      ep.textContent = prof.endpoint ? prof.endpoint.replace(/^https?:\/\//i, "") : "(not configured)";
+    }
+    $("syncBtn").textContent = state.activeMode === "demo" ? t().refreshDemo : t().syncLive;
+  }
+
+  function updateFetchedLine() {
+    const dict = t();
+    const srcText = state.sourceLabel === "live"
+      ? dict.sourceLive
+      : state.sourceLabel === "cache"
+        ? dict.sourceCache
+        : dict.sourceDb;
+    const ts = state.fetchedAt ? new Date(state.fetchedAt).toLocaleString(state.lang === "id" ? "id-ID" : "en-US") : "-";
+    $("fetchedInfo").textContent = `${dict.lastSync}: ${ts} · ${srcText} · ${state.rows.length} rows`;
+  }
+
+  function getActiveColumns() {
+    return ALL_COLUMNS.filter((c) => state.visibleCols.includes(c.key));
   }
 
   function colValue(row, key) {
     const raw = row[key];
-    if (raw === null || raw === undefined || raw === "") {
-      return "(Kosong)";
+    return raw === null || raw === undefined || raw === "" ? "(Blank)" : String(raw);
+  }
+
+  function sevRank(val) {
+    const low = String(val || "").toLowerCase();
+    if (low === "high") return 3;
+    if (low === "medium") return 2;
+    if (low === "low") return 1;
+    return 0;
+  }
+
+  function ipv4Key(ip) {
+    const m = String(ip || "").match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+    if (!m) return null;
+    return m.slice(1).reduce((acc, oct) => acc * 256 + Number(oct), 0);
+  }
+
+  function compareRows(a, b, key) {
+    if (key === "severity") {
+      const diff = (Number(a.risk_score) || sevRank(a.severity)) - (Number(b.risk_score) || sevRank(b.severity));
+      if (diff !== 0) return diff;
+    } else if (key === "check_status") {
+      const diff = (Number(a.start_time) || 0) - (Number(b.start_time) || 0);
+      if (diff !== 0) return diff;
+    } else if (key === "ip_hostname") {
+      const ka = ipv4Key(a.ip_hostname);
+      const kb = ipv4Key(b.ip_hostname);
+      if (ka !== null && kb !== null && ka !== kb) return ka - kb;
     }
-    return String(raw);
+    return String(a[key] || "").localeCompare(String(b[key] || ""), undefined, { numeric: true });
+  }
+
+  function buildTableHeader() {
+    const cols = getActiveColumns();
+    const cg = $("tableColgroup");
+    const thead = $("tableHead");
+    cg.textContent = "";
+    thead.textContent = "";
+
+    // Checkbox col
+    const cbCol = document.createElement("col");
+    cbCol.style.width = "38px";
+    cg.appendChild(cbCol);
+
+    let totalW = 38;
+    for (const c of cols) {
+      const colEl = document.createElement("col");
+      colEl.style.width = `${c.width}px`;
+      cg.appendChild(colEl);
+      totalW += c.width;
+    }
+    $("reportTable").style.minWidth = `${totalW}px`;
+
+    const tr = document.createElement("tr");
+
+    // Select all checkbox th
+    const thCb = document.createElement("th");
+    thCb.scope = "col";
+    thCb.className = "col-center";
+    const selectAllCb = document.createElement("input");
+    selectAllCb.type = "checkbox";
+    selectAllCb.id = "selectAllVisibleCb";
+    selectAllCb.title = "Select all visible";
+    selectAllCb.setAttribute("aria-label", "Select all visible detections");
+    selectAllCb.addEventListener("change", () => {
+      if (selectAllCb.checked) {
+        for (const r of state.filteredRows) state.selectedIds.add(r.id);
+      } else {
+        for (const r of state.filteredRows) state.selectedIds.delete(r.id);
+      }
+      renderTableBody();
+      updateBulkBar();
+    });
+    thCb.appendChild(selectAllCb);
+    tr.appendChild(thCb);
+
+    for (const col of cols) {
+      const th = document.createElement("th");
+      th.scope = "col";
+      th.setAttribute(
+        "aria-sort",
+        state.sortKey === col.key
+          ? (state.sortDir === "asc" ? "ascending" : "descending")
+          : "none"
+      );
+      const inner = document.createElement("div");
+      inner.className = "th-inner";
+
+      const sortBtn = document.createElement("button");
+      sortBtn.type = "button";
+      sortBtn.className = "th-sort";
+      const lbl = document.createElement("span");
+      lbl.textContent = col.label;
+      sortBtn.appendChild(lbl);
+      if (state.sortKey === col.key) {
+        const ind = document.createElement("span");
+        ind.className = "sort-ind";
+        ind.textContent = state.sortDir === "asc" ? "▲" : "▼";
+        sortBtn.appendChild(ind);
+      }
+      sortBtn.addEventListener("click", () => {
+        if (state.sortKey !== col.key) {
+          state.sortKey = col.key;
+          state.sortDir = "asc";
+        } else if (state.sortDir === "asc") {
+          state.sortDir = "desc";
+        } else {
+          state.sortKey = null;
+          state.sortDir = null;
+        }
+        applyFilters();
+      });
+
+      const fBtn = document.createElement("button");
+      fBtn.type = "button";
+      fBtn.className = "filter-btn";
+      const active = Boolean(state.columnFilters[col.key]);
+      fBtn.classList.toggle("active", active);
+      fBtn.textContent = active ? "⧩" : "▾";
+      fBtn.title = `Filter ${col.label}`;
+      fBtn.setAttribute("aria-label", `Filter ${col.label}`);
+      fBtn.setAttribute("aria-expanded", String(Boolean(state.activePopoverCol && state.activePopoverCol.key === col.key)));
+      fBtn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        openFilterPopover(col, fBtn);
+      });
+
+      inner.appendChild(sortBtn);
+      inner.appendChild(fBtn);
+      th.appendChild(inner);
+      tr.appendChild(th);
+    }
+    thead.appendChild(tr);
+  }
+
+  function applyFilters() {
+    const q = $("globalSearch").value.trim().toLowerCase();
+    const scope = $("scopeFilterSelect").value;
+    const riskMin = Number($("riskFilterSelect").value || 0);
+
+    let list = state.rows.filter((row) => {
+      if (riskMin > 0 && (Number(row.risk_score) || 0) < riskMin) return false;
+      if (scope && String(row.ip_scope || "") !== scope) return false;
+      if (q) {
+        const hay = ALL_COLUMNS.map((c) => String(row[c.key] || "")).join(" ").toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      for (const [k, allowed] of Object.entries(state.columnFilters)) {
+        if (!allowed) continue;
+        if (!allowed.has(colValue(row, k))) return false;
+      }
+      return true;
+    });
+
+    if (state.sortKey && state.sortDir) {
+      const dir = state.sortDir === "asc" ? 1 : -1;
+      list = [...list].sort((a, b) => compareRows(a, b, state.sortKey) * dir);
+    }
+
+    state.filteredRows = list;
+    buildTableHeader();
+    renderTableBody();
+    renderKpis();
+    updateBulkBar();
+    $("columnsBtn").textContent = `${t().columns} (${state.visibleCols.length})`;
+  }
+
+  function renderKpis() {
+    const rows = state.filteredRows;
+    let high = 0, med = 0, low = 0, open = 0, done = 0;
+    for (const r of rows) {
+      const s = String(r.severity || "").toLowerCase();
+      if (s === "high") high++;
+      else if (s === "medium") med++;
+      else if (s === "low") low++;
+      const a = String(r.ack_status || "").toLowerCase();
+      if (a === "done" || a === "closed") done++;
+      else if (a === "open" || a === "new" || a === "") open++;
+    }
+    $("kpiTotal").textContent = `${rows.length} / ${state.rows.length}`;
+    $("kpiHigh").textContent = String(high);
+    $("kpiMedium").textContent = String(med);
+    $("kpiLow").textContent = String(low);
+    $("kpiOpen").textContent = String(open);
+    $("kpiDone").textContent = String(done);
+  }
+
+  function updateBulkBar() {
+    const n = state.selectedIds.size;
+    $("bulkBar").classList.toggle("visible", n > 0);
+    $("bulkCountLabel").textContent = t().selectedCount(n);
+    const selectAllCb = $("selectAllVisibleCb");
+    if (selectAllCb) {
+      const vis = state.filteredRows;
+      selectAllCb.checked = vis.length > 0 && vis.every((r) => state.selectedIds.has(r.id));
+    }
   }
 
   function severityClass(val) {
@@ -1322,20 +2070,13 @@
   }
 
   function scopeClass(val) {
-    const txt = String(val || "");
-    if (txt === "External → Internal") return "scope-ext-in";
-    if (txt === "Internal → External") return "scope-in-ext";
-    if (txt === "Internal → Internal") return "scope-in-in";
-    if (txt === "External → External") return "scope-ext-ext";
-    if (txt.endsWith("Only")) return "scope-only";
+    const s = String(val || "");
+    if (s === "External → Internal") return "scope-ext-in";
+    if (s === "Internal → External") return "scope-in-ext";
+    if (s === "Internal → Internal") return "scope-in-in";
+    if (s === "External → External") return "scope-ext-ext";
+    if (s.endsWith("Only")) return "scope-only";
     return "scope-default";
-  }
-
-  function locPillClass(loc) {
-    const low = String(loc || "").toLowerCase();
-    if (low === "internal") return "loc-internal";
-    if (low === "external") return "loc-external";
-    return "loc-unknown";
   }
 
   function renderParticipantCell(td, items, fallbackText, role) {
@@ -1345,28 +2086,23 @@
       for (const p of items) {
         const card = document.createElement("div");
         card.className = `participant-item role-${role}`;
-
         const top = document.createElement("div");
         top.className = "participant-top";
-
         const pill = document.createElement("span");
         const loc = p.locality || "Unknown";
-        pill.className = `loc-pill ${locPillClass(loc)}`;
+        pill.className = `loc-pill ${loc === "Internal" ? "loc-internal" : loc === "External" ? "loc-external" : "loc-unknown"}`;
         pill.textContent = loc;
-
-        const ipSpan = document.createElement("span");
-        ipSpan.className = "participant-ip";
-        ipSpan.textContent = p.ip || p.hostname || "-";
-
+        const ip = document.createElement("span");
+        ip.className = "participant-ip";
+        ip.textContent = p.ip || p.hostname || "-";
         top.appendChild(pill);
-        top.appendChild(ipSpan);
+        top.appendChild(ip);
         card.appendChild(top);
-
         if (p.hostname && p.ip && p.hostname !== p.ip) {
-          const hostSpan = document.createElement("span");
-          hostSpan.className = "participant-host";
-          hostSpan.textContent = p.hostname;
-          card.appendChild(hostSpan);
+          const h = document.createElement("span");
+          h.className = "participant-host";
+          h.textContent = p.hostname;
+          card.appendChild(h);
         }
         list.appendChild(card);
       }
@@ -1377,115 +2113,45 @@
     td.textContent = fallbackText || "-";
   }
 
-  function buildTableHeader() {
-    tableHead.textContent = "";
-    const tr = document.createElement("tr");
-    for (const col of COLUMNS) {
-      const th = document.createElement("th");
-      const inner = document.createElement("div");
-      inner.className = "th-inner";
-
-      const labelSpan = document.createElement("span");
-      labelSpan.className = "th-label";
-      labelSpan.textContent = col.label;
-
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "filter-btn";
-      btn.dataset.colKey = col.key;
-      btn.title = `Filter ${col.label}`;
-      btn.setAttribute("aria-label", `Filter ${col.label}`);
-      const active = Boolean(state.columnFilters[col.key]);
-      btn.classList.toggle("active", active);
-      btn.textContent = active ? "⧩" : "▾";
-      btn.addEventListener("click", (ev) => {
-        ev.stopPropagation();
-        openFilterPopover(col, btn);
-      });
-
-      inner.appendChild(labelSpan);
-      inner.appendChild(btn);
-      th.appendChild(inner);
-      tr.appendChild(th);
-    }
-    tableHead.appendChild(tr);
-  }
-
-  function updateHeaderFilterIndicators() {
-    const buttons = tableHead.querySelectorAll(".filter-btn");
-    buttons.forEach((btn) => {
-      const key = btn.dataset.colKey;
-      const active = Boolean(state.columnFilters[key]);
-      btn.classList.toggle("active", active);
-      btn.textContent = active ? "⧩" : "▾";
-    });
-  }
-
-  function applyFilters() {
-    const searchQ = globalSearch.value.trim().toLowerCase();
-    const scopeFilter = scopeFilterSelect.value;
-    state.filteredRows = state.rows.filter((row) => {
-      if (scopeFilter && String(row.ip_scope || "") !== scopeFilter) {
-        return false;
-      }
-      if (searchQ) {
-        const hay = COLUMNS.map((c) => String(row[c.key] || "")).join(" ").toLowerCase();
-        if (!hay.includes(searchQ)) return false;
-      }
-      for (const [colKey, allowedSet] of Object.entries(state.columnFilters)) {
-        if (!allowedSet) continue;
-        const val = colValue(row, colKey);
-        if (!allowedSet.has(val)) return false;
-      }
-      return true;
-    });
-    renderTableBody();
-    renderKpis();
-    updateHeaderFilterIndicators();
-  }
-
-  function renderKpis() {
-    const rows = state.filteredRows;
-    let high = 0, med = 0, low = 0, open = 0, done = 0;
-    for (const r of rows) {
-      const sev = String(r.severity || "").toLowerCase();
-      if (sev === "high") high++;
-      else if (sev === "medium") med++;
-      else if (sev === "low") low++;
-
-      const ack = String(r.ack_status || "").toLowerCase();
-      if (ack === "done" || ack === "closed") done++;
-      else if (ack === "open" || ack === "new" || ack === "") open++;
-    }
-    kpiTotal.textContent = `${rows.length} / ${state.rows.length}`;
-    kpiHigh.textContent = String(high);
-    kpiMedium.textContent = String(med);
-    kpiLow.textContent = String(low);
-    kpiOpen.textContent = String(open);
-    kpiDone.textContent = String(done);
-  }
-
   function renderTableBody() {
-    tableBody.textContent = "";
+    const tbody = $("tableBody");
+    tbody.textContent = "";
+    const cols = getActiveColumns();
+
     if (!state.filteredRows.length) {
       const tr = document.createElement("tr");
       const td = document.createElement("td");
-      td.colSpan = COLUMNS.length;
+      td.colSpan = cols.length + 1;
       td.className = "empty-state";
-      td.textContent = state.loading
-        ? "Memuat data dari ExtraHop..."
-        : "Tidak ada detection yang cocok dengan filter saat ini.";
+      td.textContent = state.loading ? t().loading : t().noRows;
       tr.appendChild(td);
-      tableBody.appendChild(tr);
+      tbody.appendChild(tr);
       return;
     }
 
     const frag = document.createDocumentFragment();
     for (const row of state.filteredRows) {
       const tr = document.createElement("tr");
+      tr.classList.toggle("selected", state.selectedIds.has(row.id));
       tr.addEventListener("click", () => openEditModal(row));
 
-      for (const col of COLUMNS) {
+      const tdCb = document.createElement("td");
+      tdCb.className = "col-center";
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = state.selectedIds.has(row.id);
+      cb.setAttribute("aria-label", `Select detection #${row.id}`);
+      cb.addEventListener("click", (ev) => ev.stopPropagation());
+      cb.addEventListener("change", () => {
+        if (cb.checked) state.selectedIds.add(row.id);
+        else state.selectedIds.delete(row.id);
+        tr.classList.toggle("selected", cb.checked);
+        updateBulkBar();
+      });
+      tdCb.appendChild(cb);
+      tr.appendChild(tdCb);
+
+      for (const col of cols) {
         const td = document.createElement("td");
         td.className = col.align === "center" ? "col-center" : "col-left";
         const val = row[col.key] === null || row[col.key] === undefined || row[col.key] === ""
@@ -1513,443 +2179,784 @@
           if (col.preWrap) td.classList.add("pre-wrap");
           td.textContent = val;
           if (col.key === "description_category") {
-            const br = document.createElement("br");
+            const actions = document.createElement("div");
+            actions.className = "row-actions";
             const editBtn = document.createElement("button");
             editBtn.type = "button";
-            editBtn.className = "edit-row-btn";
+            editBtn.className = "mini-link";
             editBtn.textContent = "Edit";
             editBtn.addEventListener("click", (ev) => {
               ev.stopPropagation();
               openEditModal(row);
             });
-            td.appendChild(br);
-            td.appendChild(editBtn);
+            actions.appendChild(editBtn);
+
+            if (row.extrahop_url) {
+              const link = document.createElement("a");
+              link.className = "mini-link";
+              link.href = row.extrahop_url;
+              link.target = "_blank";
+              link.rel = "noopener noreferrer";
+              link.textContent = "Console ↗";
+              link.addEventListener("click", (ev) => ev.stopPropagation());
+              actions.appendChild(link);
+            }
+            td.appendChild(actions);
           }
         }
         tr.appendChild(td);
       }
       frag.appendChild(tr);
     }
-    tableBody.appendChild(frag);
+    tbody.appendChild(frag);
   }
 
-  // Excel-style Filter Popover
-  function closeFilterPopover() {
-    filterPopover.classList.remove("open");
+  // Filter popover
+  function closePopovers() {
+    $("filterPopover").classList.remove("open");
+    $("columnsPopover").classList.remove("open");
+    $("columnsBtn").setAttribute("aria-expanded", "false");
+    document.querySelectorAll(".filter-btn[aria-expanded='true']").forEach((el) => {
+      el.setAttribute("aria-expanded", "false");
+    });
     state.activePopoverCol = null;
   }
 
-  function openFilterPopover(col, anchorBtn) {
-    if (state.activePopoverCol && state.activePopoverCol.key === col.key && filterPopover.classList.contains("open")) {
-      closeFilterPopover();
-      return;
-    }
-
-    state.activePopoverCol = col;
-    popoverTitle.textContent = `Filter: ${col.label}`;
-    popoverSearch.value = "";
-
-    const counts = new Map();
-    for (const row of state.rows) {
-      const v = colValue(row, col.key);
-      counts.set(v, (counts.get(v) || 0) + 1);
-    }
-    const sortedValues = Array.from(counts.keys()).sort((a, b) => a.localeCompare(b));
-    const currentFilter = state.columnFilters[col.key] || null;
-
-    popoverList.textContent = "";
-    for (const val of sortedValues) {
-      const label = document.createElement("label");
-      label.className = "popover-item";
-      label.dataset.searchVal = val.toLowerCase();
-
-      const cb = document.createElement("input");
-      cb.type = "checkbox";
-      cb.value = val;
-      cb.checked = currentFilter ? currentFilter.has(val) : true;
-
-      const txt = document.createElement("span");
-      txt.className = "popover-item-label";
-      txt.textContent = val;
-      txt.title = val;
-
-      const cnt = document.createElement("span");
-      cnt.className = "popover-item-count";
-      cnt.textContent = `(${counts.get(val)})`;
-
-      label.appendChild(cb);
-      label.appendChild(txt);
-      label.appendChild(cnt);
-      popoverList.appendChild(label);
-    }
-
-    filterPopover.classList.add("open");
-    const rect = anchorBtn.getBoundingClientRect();
-    const popWidth = 260;
+  function positionPopover(pop, anchor) {
+    pop.classList.add("open");
+    const rect = anchor.getBoundingClientRect();
     let left = rect.left;
-    if (left + popWidth > window.innerWidth - 10) {
-      left = Math.max(8, window.innerWidth - popWidth - 10);
-    }
-    const top = Math.min(window.innerHeight - 360, rect.bottom + 4);
-    filterPopover.style.left = `${left}px`;
-    filterPopover.style.top = `${Math.max(8, top)}px`;
-    popoverSearch.focus();
+    if (left + 265 > window.innerWidth - 10) left = Math.max(8, window.innerWidth - 275);
+    const top = Math.min(window.innerHeight - 350, rect.bottom + 4);
+    pop.style.left = `${left}px`;
+    pop.style.top = `${Math.max(8, top)}px`;
   }
 
-  popoverSearch.addEventListener("input", () => {
-    const q = popoverSearch.value.trim().toLowerCase();
-    popoverList.querySelectorAll(".popover-item").forEach((item) => {
-      const match = !q || item.dataset.searchVal.includes(q);
-      item.style.display = match ? "flex" : "none";
-    });
-  });
-
-  popoverSelectAll.addEventListener("click", () => {
-    popoverList.querySelectorAll(".popover-item").forEach((item) => {
-      if (item.style.display !== "none") {
-        const cb = item.querySelector("input[type='checkbox']");
-        if (cb) cb.checked = true;
-      }
-    });
-  });
-
-  popoverClearAll.addEventListener("click", () => {
-    popoverList.querySelectorAll(".popover-item").forEach((item) => {
-      if (item.style.display !== "none") {
-        const cb = item.querySelector("input[type='checkbox']");
-        if (cb) cb.checked = false;
-      }
-    });
-  });
-
-  popoverCancel.addEventListener("click", closeFilterPopover);
-
-  popoverApply.addEventListener("click", () => {
-    if (!state.activePopoverCol) return;
-    const key = state.activePopoverCol.key;
-    const allCheckboxes = Array.from(popoverList.querySelectorAll("input[type='checkbox']"));
-    const checked = allCheckboxes.filter((cb) => cb.checked).map((cb) => cb.value);
-
-    if (checked.length === allCheckboxes.length) {
-      delete state.columnFilters[key];
-    } else {
-      state.columnFilters[key] = new Set(checked);
+  function openFilterPopover(col, anchorBtn) {
+    const pop = $("filterPopover");
+    if (state.activePopoverCol && state.activePopoverCol.key === col.key && pop.classList.contains("open")) {
+      closePopovers();
+      return;
     }
-    closeFilterPopover();
+    closePopovers();
+    state.activePopoverCol = col;
+    $("popoverTitle").textContent = `Filter: ${col.label}`;
+    $("popoverSearch").value = "";
+
+    const counts = new Map();
+    for (const r of state.rows) {
+      const v = colValue(r, col.key);
+      counts.set(v, (counts.get(v) || 0) + 1);
+    }
+    const vals = Array.from(counts.keys()).sort((a, b) => a.localeCompare(b));
+    const current = state.columnFilters[col.key] || null;
+    const listEl = $("popoverList");
+    listEl.textContent = "";
+    for (const v of vals) {
+      const lbl = document.createElement("label");
+      lbl.className = "popover-item";
+      lbl.dataset.searchVal = v.toLowerCase();
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.value = v;
+      cb.checked = current ? current.has(v) : true;
+      const txt = document.createElement("span");
+      txt.className = "popover-item-label";
+      txt.textContent = v;
+      const cnt = document.createElement("span");
+      cnt.className = "popover-item-count";
+      cnt.textContent = `(${counts.get(v)})`;
+      lbl.append(cb, txt, cnt);
+      listEl.appendChild(lbl);
+    }
+    positionPopover(pop, anchorBtn);
+    anchorBtn.setAttribute("aria-expanded", "true");
+    $("popoverSearch").focus();
+  }
+
+  $("popoverSearch").addEventListener("input", () => {
+    const q = $("popoverSearch").value.trim().toLowerCase();
+    $("popoverList").querySelectorAll(".popover-item").forEach((el) => {
+      el.style.display = !q || el.dataset.searchVal.includes(q) ? "flex" : "none";
+    });
+  });
+  $("popoverSelectAll").addEventListener("click", () => {
+    $("popoverList").querySelectorAll(".popover-item").forEach((el) => {
+      if (el.style.display !== "none") el.querySelector("input").checked = true;
+    });
+  });
+  $("popoverClearAll").addEventListener("click", () => {
+    $("popoverList").querySelectorAll(".popover-item").forEach((el) => {
+      if (el.style.display !== "none") el.querySelector("input").checked = false;
+    });
+  });
+  $("popoverCancel").addEventListener("click", closePopovers);
+  $("popoverApply").addEventListener("click", () => {
+    if (!state.activePopoverCol) return;
+    const all = Array.from($("popoverList").querySelectorAll("input[type='checkbox']"));
+    const checked = all.filter((c) => c.checked).map((c) => c.value);
+    if (checked.length === all.length) delete state.columnFilters[state.activePopoverCol.key];
+    else state.columnFilters[state.activePopoverCol.key] = new Set(checked);
+    closePopovers();
     applyFilters();
   });
 
+  // Columns visibility popover
+  function renderColumnsList() {
+    const el = $("columnsList");
+    el.textContent = "";
+    for (const c of ALL_COLUMNS) {
+      const lbl = document.createElement("label");
+      lbl.className = "popover-item";
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = state.visibleCols.includes(c.key);
+      cb.addEventListener("change", () => {
+        if (cb.checked) {
+          if (!state.visibleCols.includes(c.key)) state.visibleCols.push(c.key);
+        } else if (state.visibleCols.length > 1) {
+          state.visibleCols = state.visibleCols.filter((k) => k !== c.key);
+        } else {
+          cb.checked = true;
+          return;
+        }
+        state.visibleCols = PRESET_14.filter((k) => state.visibleCols.includes(k));
+        localStorage.setItem("eh_cols", JSON.stringify(state.visibleCols));
+        applyFilters();
+      });
+      const txt = document.createElement("span");
+      txt.className = "popover-item-label";
+      txt.textContent = c.label;
+      lbl.append(cb, txt);
+      el.appendChild(lbl);
+    }
+  }
+
+  $("columnsBtn").addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    const pop = $("columnsPopover");
+    if (pop.classList.contains("open")) {
+      closePopovers();
+      return;
+    }
+    closePopovers();
+    renderColumnsList();
+    positionPopover(pop, $("columnsBtn"));
+    $("columnsBtn").setAttribute("aria-expanded", "true");
+  });
+  $("preset11Btn").addEventListener("click", () => {
+    state.visibleCols = [...PRESET_11];
+    localStorage.setItem("eh_cols", JSON.stringify(state.visibleCols));
+    renderColumnsList();
+    applyFilters();
+  });
+  $("preset14Btn").addEventListener("click", () => {
+    state.visibleCols = [...PRESET_14];
+    localStorage.setItem("eh_cols", JSON.stringify(state.visibleCols));
+    renderColumnsList();
+    applyFilters();
+  });
+  $("columnsCloseBtn").addEventListener("click", closePopovers);
+
   document.addEventListener("click", (ev) => {
-    if (!filterPopover.classList.contains("open")) return;
-    if (!filterPopover.contains(ev.target) && !ev.target.closest(".filter-btn")) {
-      closeFilterPopover();
+    const fp = $("filterPopover");
+    const cp = $("columnsPopover");
+    if (fp.classList.contains("open") && !fp.contains(ev.target) && !ev.target.closest(".filter-btn")) {
+      closePopovers();
+    }
+    if (cp.classList.contains("open") && !cp.contains(ev.target) && ev.target !== $("columnsBtn")) {
+      closePopovers();
     }
   });
 
   document.addEventListener("keydown", (ev) => {
-    if (ev.key === "Escape" && filterPopover.classList.contains("open")) {
-      closeFilterPopover();
+    if (ev.key === "Escape") {
+      closePopovers();
     }
   });
 
-  // Edit Dialog
-  function syncResolutionEnabled() {
-    const isDone = editAckStatus.value === "Done";
-    editResolution.disabled = !isDone;
-    if (!isDone) {
-      editResolution.value = "";
-    }
+  function wireDialogBackdropDismiss(dialog) {
+    dialog.addEventListener("click", (ev) => {
+      if (ev.target === dialog && dialog.open) {
+        dialog.close();
+      }
+    });
   }
+  wireDialogBackdropDismiss($("editDialog"));
+  wireDialogBackdropDismiss($("bulkDialog"));
+  wireDialogBackdropDismiss($("settingsDialog"));
 
-  editAckStatus.addEventListener("change", syncResolutionEnabled);
+  // Single Edit Dialog
+  function syncEditRes() {
+    const ok = $("editAckStatus").value === "Done";
+    $("editResolution").disabled = !ok;
+    if (!ok) $("editResolution").value = "";
+  }
+  $("editAckStatus").addEventListener("change", syncEditRes);
 
-  function addSummaryItem(key, val) {
+  function addSummary(box, k, v) {
     const div = document.createElement("div");
-    const kEl = document.createElement("span");
-    kEl.className = "meta-key";
-    kEl.textContent = key;
-    const vEl = document.createElement("span");
-    vEl.className = "meta-val";
-    vEl.textContent = val || "-";
-    div.appendChild(kEl);
-    div.appendChild(vEl);
-    editSummary.appendChild(div);
+    const ks = document.createElement("span");
+    ks.className = "k";
+    ks.textContent = k;
+    const vs = document.createElement("span");
+    vs.className = "v";
+    vs.textContent = v || "-";
+    div.append(ks, vs);
+    box.appendChild(div);
   }
 
   function openEditModal(row) {
     state.editingRow = row;
-    editDialogTitle.textContent = `Edit Detection #${row.id ?? "-"}`;
-    editSummary.textContent = "";
-    addSummaryItem("Title", row.description_category);
-    addSummaryItem("Risk Score / Severity", `${row.risk_score ?? "-"} (${row.severity || "-"})`);
-    addSummaryItem("IP Scope", row.ip_scope || "-");
-    addSummaryItem("Subnet / Device Type", `${row.subnet || "-"} / ${row.device_type || "-"}`);
-    addSummaryItem("Offender", row.offender_display || "-");
-    addSummaryItem("Victim", row.victim_display || "-");
+    $("editDialogTitle").textContent = `Edit Detection #${row.id}`;
+    const box = $("editSummary");
+    box.textContent = "";
+    addSummary(box, "Title", row.description_category);
+    addSummary(box, "Risk / Severity", `${row.risk_score ?? "-"} (${row.severity || "-"})`);
+    addSummary(box, "IP Scope", row.ip_scope);
+    addSummary(box, "Subnet / Device Type", `${row.subnet || "-"} / ${row.device_type || "-"}`);
+    addSummary(box, "Offender", row.offender_display);
+    addSummary(box, "Victim", row.victim_display);
 
-    editAckStatus.value = ["Open", "In Progress", "Acknowledged", "Done"].includes(row.ack_status)
-      ? row.ack_status
-      : "Open";
-    editResolution.value = row.resolution || "";
-    syncResolutionEnabled();
-
-    editChecker.value = row.checker || "";
-    editStatusAv.value = row.status_av && row.status_av !== "-" ? row.status_av : "";
-    editResponseAction.value = row.response_action && row.response_action !== "-" ? row.response_action : "";
-    editNotes.value = row.note_body !== undefined ? row.note_body : (row.notes || "");
-
-    if (typeof editDialog.showModal === "function") {
-      editDialog.showModal();
+    const wrap = $("editConsoleWrap");
+    if (row.extrahop_url) {
+      $("editConsoleLink").href = row.extrahop_url;
+      wrap.style.display = "block";
     } else {
-      editDialog.setAttribute("open", "");
+      wrap.style.display = "none";
     }
+
+    $("editAckStatus").value = ["Open", "In Progress", "Acknowledged", "Done"].includes(row.ack_status) ? row.ack_status : "Open";
+    $("editResolution").value = row.resolution || "";
+    syncEditRes();
+    $("editChecker").value = row.checker || "";
+    $("editStatusAv").value = row.status_av && row.status_av !== "-" ? row.status_av : "";
+    $("editResponseAction").value = row.response_action && row.response_action !== "-" ? row.response_action : "";
+    $("editNotes").value = row.note_body !== undefined ? row.note_body : (row.notes || "");
+
+    $("editDialog").showModal();
   }
 
-  function closeEditModal() {
-    if (typeof editDialog.close === "function" && editDialog.open) {
-      editDialog.close();
-    } else {
-      editDialog.removeAttribute("open");
-    }
-    state.editingRow = null;
-  }
+  $("editCloseBtn").addEventListener("click", () => $("editDialog").close());
+  $("editCancelBtn").addEventListener("click", () => $("editDialog").close());
 
-  editDialogClose.addEventListener("click", closeEditModal);
-  editCancelBtn.addEventListener("click", closeEditModal);
-
-  editForm.addEventListener("submit", async (ev) => {
+  $("editForm").addEventListener("submit", async (ev) => {
     ev.preventDefault();
     if (!state.editingRow) return;
     const row = state.editingRow;
-    editSaveBtn.disabled = true;
-    editSaveBtn.textContent = "Menyimpan...";
-
-    const demoQuery = state.mode === "demo" ? "?demo=1" : "";
+    const btn = $("editSaveBtn");
+    btn.disabled = true;
     try {
-      const resp = await fetch(`/api/detections/${encodeURIComponent(row.id)}${demoQuery}`, {
+      const resp = await fetch(`/api/detections/${encodeURIComponent(row.id)}?mode=${encodeURIComponent(state.activeMode)}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          ack_status: editAckStatus.value,
-          resolution: editAckStatus.value === "Done" ? editResolution.value : "",
-          checker: editChecker.value.trim(),
-          status_av: editStatusAv.value.trim(),
-          response_action: editResponseAction.value.trim(),
-          note_body: editNotes.value.trim(),
+          mode: state.activeMode,
+          ack_status: $("editAckStatus").value,
+          resolution: $("editAckStatus").value === "Done" ? $("editResolution").value : "",
+          checker: $("editChecker").value.trim(),
+          status_av: $("editStatusAv").value.trim(),
+          response_action: $("editResponseAction").value.trim(),
+          note_body: $("editNotes").value.trim(),
           hostname: row.hostname || "",
         }),
       });
       const data = await resp.json();
-      if (!resp.ok) {
-        throw new Error(data.error || `HTTP ${resp.status}`);
-      }
-      if (data.row) {
-        Object.assign(row, data.row);
-      }
+      if (!resp.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+      if (data.row) Object.assign(row, data.row);
       applyFilters();
-      closeEditModal();
-      showToast(
-        state.mode === "live"
-          ? `Detection #${row.id} berhasil disimpan ke ExtraHop.`
-          : `Detection #${row.id} diperbarui (mode Demo).`,
-        "success"
-      );
+      $("editDialog").close();
+      showToast(t().savedToast(row.id), "success");
     } catch (err) {
-      showToast(`Gagal menyimpan: ${err.message}`, "error");
+      showToast(err.message, "error");
     } finally {
-      editSaveBtn.disabled = false;
-      editSaveBtn.textContent = "Simpan ke ExtraHop";
+      btn.disabled = false;
     }
   });
 
-  // Fetch config & detections
-  function updateModeUi() {
-    modeBadge.textContent = state.mode === "live" ? "LIVE" : "DEMO";
-    modeBadge.classList.toggle("live", state.mode === "live");
-    modeBadge.classList.toggle("demo", state.mode !== "live");
+  // Bulk Edit Dialog
+  $("bulkAckStatus").addEventListener("change", () => {
+    const ok = $("bulkAckStatus").value === "Done";
+    $("bulkResolution").disabled = !ok;
+    if (!ok) $("bulkResolution").value = "";
+  });
+  $("bulkClearBtn").addEventListener("click", () => {
+    state.selectedIds.clear();
+    renderTableBody();
+    updateBulkBar();
+  });
+  $("bulkEditBtn").addEventListener("click", () => {
+    $("bulkDialogTitle").textContent = `${t().bulkEdit} (${state.selectedIds.size})`;
+    $("bulkAckStatus").value = "";
+    $("bulkResolution").value = "";
+    $("bulkResolution").disabled = true;
+    $("bulkChecker").value = "";
+    $("bulkStatusAv").value = "";
+    $("bulkResponseAction").value = "";
+    $("bulkNotes").value = "";
+    document.querySelector('input[name="bulkNoteMode"][value="append"]').checked = true;
+    $("bulkDialog").showModal();
+  });
+  $("bulkCloseBtn").addEventListener("click", () => $("bulkDialog").close());
+  $("bulkCancelBtn").addEventListener("click", () => $("bulkDialog").close());
 
-    if (state.configured && state.endpoint) {
-      endpointLabel.textContent = state.endpoint;
-      endpointLabel.hidden = false;
-      toggleModeBtn.hidden = false;
-      toggleModeBtn.textContent = state.mode === "live" ? "Beralih ke Demo" : "Beralih ke Live";
-    } else {
-      endpointLabel.hidden = true;
-      toggleModeBtn.hidden = true;
-    }
-  }
-
-  async function loadConfig() {
+  $("bulkForm").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const ids = Array.from(state.selectedIds);
+    const noteMode = document.querySelector('input[name="bulkNoteMode"]:checked').value;
+    const btn = $("bulkSaveBtn");
+    btn.disabled = true;
     try {
-      const resp = await fetch("/api/config");
-      const cfg = await resp.json();
-      state.configured = Boolean(cfg.configured);
-      state.endpoint = cfg.endpoint || "";
-      state.mode = state.configured ? "live" : "demo";
-      updateModeUi();
+      const resp = await fetch("/api/detections/bulk", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: state.activeMode,
+          ids,
+          ack_status: $("bulkAckStatus").value,
+          resolution: $("bulkResolution").value,
+          checker: $("bulkChecker").value.trim(),
+          status_av: $("bulkStatusAv").value.trim(),
+          response_action: $("bulkResponseAction").value.trim(),
+          note_body: $("bulkNotes").value.trim(),
+          note_mode: noteMode,
+        }),
+      });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+      const updMap = new Map((data.updated || []).map((r) => [r.id, r]));
+      state.rows = state.rows.map((r) => (updMap.has(r.id) ? Object.assign({}, r, updMap.get(r.id)) : r));
+      state.selectedIds.clear();
+      $("bulkDialog").close();
+      applyFilters();
+      showToast(t().bulkResult((data.updated || []).length, (data.failed || []).length), (data.failed || []).length ? "error" : "success");
     } catch (err) {
-      showBanner(`Gagal memuat konfigurasi server: ${err.message}`, true);
+      showToast(err.message, "error");
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  // Settings Dialog
+  function populateSettingsUi(cfg) {
+    state.activeMode = cfg.active_mode || state.activeMode;
+    state.profiles = cfg.profiles || state.profiles;
+    state.dbPath = cfg.db_path || state.dbPath;
+    state.dbCounts = cfg.db_counts || state.dbCounts;
+
+    const p360 = state.profiles["360"] || {};
+    $("s360Endpoint").value = p360.endpoint || "";
+    $("s360ClientId").value = p360.client_id || "";
+    $("s360ClientSecret").value = "";
+    $("s360ClientSecret").placeholder = p360.has_client_secret ? t().secretSavedPh : "";
+    $("s360ConsoleUrl").value = p360.console_url || "";
+    $("s360Checker").value = p360.default_checker || "Extrahop";
+    $("s360VerifySsl").checked = p360.verify_ssl !== false;
+
+    const pEnt = state.profiles.enterprise || {};
+    $("sEntEndpoint").value = pEnt.endpoint || "";
+    $("sEntApiKey").value = "";
+    $("sEntApiKey").placeholder = pEnt.has_api_key ? t().secretSavedPh : "";
+    $("sEntConsoleUrl").value = pEnt.console_url || "";
+    $("sEntChecker").value = pEnt.default_checker || "Extrahop";
+    $("sEntVerifySsl").checked = Boolean(pEnt.verify_ssl);
+
+    $("dbPathLabel").textContent = state.dbPath || "-";
+    $("dbCountsLabel").textContent = `360: ${state.dbCounts["360"] || 0} · Enterprise: ${state.dbCounts.enterprise || 0} · Demo: ${state.dbCounts.demo || 0}`;
+    updateModeHeader();
+  }
+
+  function switchSettingsTab(tab) {
+    document.querySelectorAll(".tab-btn").forEach((b) => {
+      const isActive = b.dataset.tab === tab;
+      b.classList.toggle("active", isActive);
+      b.setAttribute("aria-selected", String(isActive));
+    });
+    $("tabPane360").classList.toggle("active", tab === "360");
+    $("tabPaneEnterprise").classList.toggle("active", tab === "enterprise");
+    $("tabPaneDb").classList.toggle("active", tab === "db");
+  }
+  document.querySelectorAll(".tab-btn").forEach((b) => {
+    b.addEventListener("click", () => switchSettingsTab(b.dataset.tab));
+  });
+
+  async function openSettingsModal() {
+    try {
+      const resp = await fetch("/api/settings");
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      populateSettingsUi(await resp.json());
+    } catch (err) {
+      showToast(`Failed to load settings: ${err.message}`, "error");
+    }
+    $("testResult360").className = "test-result";
+    $("testResultEnt").className = "test-result";
+    switchSettingsTab(state.activeMode === "enterprise" ? "enterprise" : "360");
+    $("settingsDialog").showModal();
+  }
+  $("settingsBtn").addEventListener("click", openSettingsModal);
+  $("settingsCloseBtn").addEventListener("click", () => $("settingsDialog").close());
+  $("settingsDoneBtn").addEventListener("click", () => $("settingsDialog").close());
+
+  function collectProfileForm(mode) {
+    if (mode === "360") {
+      return {
+        mode: "360",
+        endpoint: $("s360Endpoint").value.trim(),
+        client_id: $("s360ClientId").value.trim(),
+        client_secret: $("s360ClientSecret").value.trim(),
+        console_url: $("s360ConsoleUrl").value.trim(),
+        default_checker: $("s360Checker").value.trim() || "Extrahop",
+        verify_ssl: $("s360VerifySsl").checked,
+      };
+    }
+    return {
+      mode: "enterprise",
+      endpoint: $("sEntEndpoint").value.trim(),
+      api_key: $("sEntApiKey").value.trim(),
+      console_url: $("sEntConsoleUrl").value.trim(),
+      default_checker: $("sEntChecker").value.trim() || "Extrahop",
+      verify_ssl: $("sEntVerifySsl").checked,
+    };
+  }
+
+  async function testProfile(mode) {
+    const out = $(mode === "360" ? "testResult360" : "testResultEnt");
+    out.className = "test-result visible";
+    out.textContent = "Testing connection...";
+    try {
+      const resp = await fetch("/api/settings/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(collectProfileForm(mode)),
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+      out.className = "test-result visible ok";
+      out.textContent = `Connected (${data.endpoint}) · Version: ${data.version} · Network Localities: ${data.localities_count}`;
+    } catch (err) {
+      out.className = "test-result visible err";
+      out.textContent = err.message;
     }
   }
 
-  async function loadDetections() {
+  async function saveProfile(mode) {
+    try {
+      const resp = await fetch("/api/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(collectProfileForm(mode)),
+      });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+      populateSettingsUi(data);
+      showToast(t().profileSaved(mode), "success");
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+  }
+
+  $("test360Btn").addEventListener("click", () => testProfile("360"));
+  $("save360Btn").addEventListener("click", () => saveProfile("360"));
+  $("testEntBtn").addEventListener("click", () => testProfile("enterprise"));
+  $("saveEntBtn").addEventListener("click", () => saveProfile("enterprise"));
+
+  async function clearCache(mode) {
+    try {
+      const resp = await fetch("/api/cache/clear", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode }),
+      });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+      populateSettingsUi(data);
+      showToast(`Cache ${mode.toUpperCase()} cleared.`, "success");
+      if (state.activeMode === mode) loadDetections(false);
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+  }
+  $("clear360CacheBtn").addEventListener("click", () => clearCache("360"));
+  $("clearEntCacheBtn").addEventListener("click", () => clearCache("enterprise"));
+  $("resetDemoBtn").addEventListener("click", () => clearCache("demo"));
+
+  // Data loading
+  async function loadConfig() {
+    const resp = await fetch("/api/config");
+    if (resp.ok) populateSettingsUi(await resp.json());
+  }
+
+  async function switchMode(newMode) {
+    if (newMode === state.activeMode) return;
+    // Clear stale rows immediately so previous mode data never lingers on error/unconfigured state.
+    state.rows = [];
+    state.filteredRows = [];
+    state.columnFilters = {};
+    state.selectedIds.clear();
+    renderTableBody();
+    renderKpis();
+    updateBulkBar();
+
+    try {
+      const resp = await fetch("/api/mode", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode: newMode }),
+      });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      populateSettingsUi(await resp.json());
+      await loadDetections(false);
+    } catch (err) {
+      showBanner(`Failed to switch mode: ${err.message}`, true);
+      showToast(err.message, "error");
+    }
+  }
+  document.querySelectorAll("[data-mode]").forEach((btn) => {
+    btn.addEventListener("click", () => switchMode(btn.dataset.mode));
+  });
+
+  async function loadDetections(forceSync = false) {
     state.loading = true;
-    refreshBtn.disabled = true;
-    refreshBtn.textContent = "Memuat...";
+    $("syncBtn").disabled = true;
     renderTableBody();
 
     const params = new URLSearchParams();
-    if (state.forceDemo || !state.configured) {
-      params.set("demo", "1");
-    }
-    const rangeVal = timeRangeSelect.value;
+    params.set("mode", state.activeMode);
+    if (forceSync) params.set("sync", "1");
+
+    const rangeVal = $("timeRangeSelect").value;
     if (rangeVal === "custom") {
-      if (fromInput.value) params.set("from_ms", String(new Date(fromInput.value).getTime()));
-      if (untilInput.value) params.set("until_ms", String(new Date(untilInput.value).getTime()));
-    } else {
+      if ($("fromInput").value) params.set("from_ms", String(new Date($("fromInput").value).getTime()));
+      if ($("untilInput").value) params.set("until_ms", String(new Date($("untilInput").value).getTime()));
+    } else if (state.activeMode !== "demo") {
       params.set("hours", rangeVal);
     }
-    if (riskFilterSelect.value) {
-      params.set("risk_score_min", riskFilterSelect.value);
-    }
-    params.set("limit", limitSelect.value || "200");
+    params.set("limit", $("limitSelect").value || "200");
 
     try {
       const resp = await fetch(`/api/detections?${params.toString()}`);
       const data = await resp.json();
-      if (!resp.ok) {
-        throw new Error(data.error || `HTTP ${resp.status}`);
-      }
-      state.mode = data.mode || "demo";
+      if (!resp.ok) throw new Error(data.error || `HTTP ${resp.status}`);
       state.rows = Array.isArray(data.rows) ? data.rows : [];
-      updateModeUi();
+      state.sourceLabel = data.source || "db";
+      state.fetchedAt = data.fetched_at || "";
+      state.selectedIds.clear();
       showBanner(data.warning || "", false);
-      const ts = data.fetched_at ? new Date(data.fetched_at).toLocaleString("id-ID") : "-";
-      fetchedInfo.textContent = `Terakhir diperbarui: ${ts} · Total ditarik: ${state.rows.length} detection (${state.mode.toUpperCase()})`;
+      updateFetchedLine();
       applyFilters();
     } catch (err) {
-      state.rows = [];
-      applyFilters();
-      showBanner(`Gagal menarik data detection: ${err.message}`, true);
+      showBanner(err.message, true);
       showToast(err.message, "error");
     } finally {
       state.loading = false;
-      refreshBtn.disabled = false;
-      refreshBtn.textContent = "Refresh";
+      $("syncBtn").disabled = false;
     }
   }
 
-  // Export XLSX
-  exportXlsxBtn.addEventListener("click", async () => {
-    if (!state.filteredRows.length) {
-      showToast("Tidak ada baris untuk di-export.", "error");
+  // Auto-refresh
+  function isAnyDialogOpen() {
+    return $("editDialog").open || $("bulkDialog").open || $("settingsDialog").open;
+  }
+
+  function resetAutoRefreshTimer() {
+    if (state.timerHandle) window.clearInterval(state.timerHandle);
+    state.timerHandle = null;
+    const sec = Number($("autoRefreshSelect").value || 0);
+    state.autoRefreshSec = sec;
+    state.countdownSec = sec;
+    const pill = $("countdownPill");
+    if (!sec) {
+      pill.classList.remove("visible");
       return;
     }
-    exportXlsxBtn.disabled = true;
+    pill.classList.add("visible");
+    const renderCd = () => {
+      const mm = Math.floor(state.countdownSec / 60);
+      const ss = String(state.countdownSec % 60).padStart(2, "0");
+      pill.textContent = `${mm}:${ss}`;
+    };
+    renderCd();
+    state.timerHandle = window.setInterval(() => {
+      if (isAnyDialogOpen() || state.loading) return;
+      state.countdownSec--;
+      if (state.countdownSec <= 0) {
+        state.countdownSec = state.autoRefreshSec;
+        loadDetections(state.activeMode !== "demo");
+      }
+      renderCd();
+    }, 1000);
+  }
+  $("autoRefreshSelect").addEventListener("change", resetAutoRefreshTimer);
+
+  // Copy helper (modern Clipboard API only; HTTPS localhost always supports it)
+  async function copyText(text) {
+    if (!navigator.clipboard || !navigator.clipboard.writeText) {
+      throw new Error("Clipboard API unavailable. Open this app via https://localhost or copy manually.");
+    }
+    await navigator.clipboard.writeText(text);
+  }
+
+  $("copySummaryBtn").addEventListener("click", async () => {
+    const dict = t();
+    const rows = state.filteredRows;
+    let h = 0, m = 0, l = 0, o = 0, d = 0;
+    const scopes = new Map();
+    const offs = new Map();
+    for (const r of rows) {
+      const s = String(r.severity || "").toLowerCase();
+      if (s === "high") h++;
+      else if (s === "medium") m++;
+      else if (s === "low") l++;
+      const a = String(r.ack_status || "").toLowerCase();
+      if (a === "done" || a === "closed") d++;
+      else if (a === "open" || a === "new" || a === "") o++;
+      const sc = r.ip_scope || "-";
+      scopes.set(sc, (scopes.get(sc) || 0) + 1);
+      const ip = (r.offenders && r.offenders[0] && r.offenders[0].ip) || r.ip_hostname || "-";
+      offs.set(ip, (offs.get(ip) || 0) + 1);
+    }
+    const lines = [
+      dict.shiftHeader(state.activeMode, rows.length),
+      dict.shiftTotal(rows.length, h, m, l, o, d),
+      "",
+      dict.shiftScopes,
+      ...Array.from(scopes.entries()).sort((a, b) => b[1] - a[1]).map(([k, v]) => `- ${k}: ${v}`),
+      "",
+      dict.shiftTopOffenders,
+      ...Array.from(offs.entries()).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, v]) => `- ${k}: ${v}`),
+    ];
+    try {
+      await copyText(lines.join("\n"));
+      showToast(dict.copiedSummary, "success");
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+  });
+
+  $("copyTsvBtn").addEventListener("click", async () => {
+    const cols = getActiveColumns();
+    const clean = (v) => String(v ?? "").replace(/\r?\n/g, " | ").replace(/\t/g, " ");
+    const header = cols.map((c) => clean(c.label)).join("\t");
+    const body = state.filteredRows.map((r) => cols.map((c) => clean(r[c.key])).join("\t"));
+    try {
+      await copyText([header, ...body].join("\n"));
+      showToast(t().copiedTsv(state.filteredRows.length), "success");
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+  });
+
+  // Export XLSX (multi-sheet Detections + Summary, respecting visible columns)
+  $("exportXlsxBtn").addEventListener("click", async () => {
+    if (!state.filteredRows.length) return showToast("No rows to export.", "error");
+    const btn = $("exportXlsxBtn");
+    btn.disabled = true;
     try {
       const resp = await fetch("/api/export/xlsx", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rows: state.filteredRows }),
+        body: JSON.stringify({
+          rows: state.filteredRows,
+          columns: state.visibleCols,
+          meta: { mode: state.activeMode.toUpperCase(), generated_at: new Date().toLocaleString() },
+        }),
       });
-      if (!resp.ok) {
-        const errData = await resp.json().catch(() => ({}));
-        throw new Error(errData.error || `HTTP ${resp.status}`);
-      }
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const blob = await resp.blob();
       const cd = resp.headers.get("Content-Disposition") || "";
       const match = cd.match(/filename="?([^"]+)"?/i);
-      const filename = match ? match[1] : "extrahop-detections.xlsx";
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = filename;
+      a.download = match ? match[1] : "extrahop-detections.xlsx";
       document.body.appendChild(a);
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-      showToast(`Export Excel berhasil (${state.filteredRows.length} baris).`, "success");
+      showToast(`Excel exported (${state.filteredRows.length} rows, ${state.visibleCols.length} cols + Summary).`, "success");
     } catch (err) {
-      showToast(`Export Excel gagal: ${err.message}`, "error");
+      showToast(err.message, "error");
     } finally {
-      exportXlsxBtn.disabled = false;
+      btn.disabled = false;
     }
   });
 
-  // Export CSV (UTF-8 BOM for Excel)
-  function csvCell(value) {
-    const str = String(value ?? "");
-    return `"${str.replace(/"/g, '""')}"`;
-  }
-
-  exportCsvBtn.addEventListener("click", () => {
-    if (!state.filteredRows.length) {
-      showToast("Tidak ada baris untuk di-export.", "error");
-      return;
-    }
-    const header = COLUMNS.map((c) => csvCell(c.label)).join(",");
-    const body = state.filteredRows.map((row) =>
-      COLUMNS.map((c) => csvCell(row[c.key] ?? "")).join(",")
-    );
-    const csvContent = "\uFEFF" + [header, ...body].join("\r\n");
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+  // Export CSV (respecting visible columns)
+  $("exportCsvBtn").addEventListener("click", () => {
+    if (!state.filteredRows.length) return showToast("No rows to export.", "error");
+    const cols = getActiveColumns();
+    const cell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const csv = "\uFEFF" + [
+      cols.map((c) => cell(c.label)).join(","),
+      ...state.filteredRows.map((r) => cols.map((c) => cell(r[c.key])).join(",")),
+    ].join("\r\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
-    const stamp = new Date().toISOString().replace(/[:T]/g, "-").slice(0, 19);
     a.href = url;
-    a.download = `extrahop-detections-${stamp}.csv`;
+    a.download = `extrahop-detections-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.csv`;
     document.body.appendChild(a);
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    showToast(`Export CSV berhasil (${state.filteredRows.length} baris).`, "success");
   });
 
-  // Controls events
-  timeRangeSelect.addEventListener("change", () => {
-    const isCustom = timeRangeSelect.value === "custom";
-    customRangeGroup.classList.toggle("visible", isCustom);
-    if (!isCustom) {
-      loadDetections();
-    }
+  // Wire controls
+  document.querySelectorAll("[data-lang]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.lang = btn.dataset.lang;
+      localStorage.setItem("eh_lang", state.lang);
+      applyLanguage();
+      applyFilters();
+    });
   });
 
-  riskFilterSelect.addEventListener("change", loadDetections);
-  scopeFilterSelect.addEventListener("change", applyFilters);
-  limitSelect.addEventListener("change", loadDetections);
-  globalSearch.addEventListener("input", applyFilters);
-  refreshBtn.addEventListener("click", loadDetections);
+  $("themeBtn").addEventListener("click", () => {
+    state.theme = state.theme === "dark" ? "light" : "dark";
+    localStorage.setItem("eh_theme", state.theme);
+    applyTheme();
+  });
 
-  resetFiltersBtn.addEventListener("click", () => {
+  $("timeRangeSelect").addEventListener("change", () => {
+    const isCustom = $("timeRangeSelect").value === "custom";
+    $("customRangeGroup").classList.toggle("visible", isCustom);
+    if (!isCustom) loadDetections(false);
+  });
+  $("fromInput").addEventListener("change", () => {
+    if ($("timeRangeSelect").value === "custom") loadDetections(false);
+  });
+  $("untilInput").addEventListener("change", () => {
+    if ($("timeRangeSelect").value === "custom") loadDetections(false);
+  });
+  $("riskFilterSelect").addEventListener("change", applyFilters);
+  $("scopeFilterSelect").addEventListener("change", applyFilters);
+  $("limitSelect").addEventListener("change", () => loadDetections(false));
+  $("globalSearch").addEventListener("input", applyFilters);
+  $("syncBtn").addEventListener("click", () => loadDetections(state.activeMode !== "demo"));
+  $("resetFiltersBtn").addEventListener("click", () => {
     state.columnFilters = {};
-    globalSearch.value = "";
-    riskFilterSelect.value = "";
-    scopeFilterSelect.value = "";
-    closeFilterPopover();
+    state.sortKey = null;
+    state.sortDir = null;
+    $("globalSearch").value = "";
+    $("riskFilterSelect").value = "";
+    $("scopeFilterSelect").value = "";
+    closePopovers();
     applyFilters();
-  });
-
-  toggleModeBtn.addEventListener("click", () => {
-    state.forceDemo = !state.forceDemo;
-    state.columnFilters = {};
-    loadDetections();
   });
 
   // Init
   async function init() {
-    buildTableHeader();
+    applyTheme();
+    applyLanguage();
     const now = new Date();
-    const yesterday = new Date(now.getTime() - 24 * 3_600_000);
-    const toLocalInput = (d) => {
-      const pad = (n) => String(n).padStart(2, "0");
-      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-    };
-    fromInput.value = toLocalInput(yesterday);
-    untilInput.value = toLocalInput(now);
+    const pad = (n) => String(n).padStart(2, "0");
+    const fmt = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    $("fromInput").value = fmt(new Date(now.getTime() - 24 * 3_600_000));
+    $("untilInput").value = fmt(now);
     await loadConfig();
-    await loadDetections();
+    applyLanguage();
+    await loadDetections(false);
   }
-
   init();
 })();
 </script>
